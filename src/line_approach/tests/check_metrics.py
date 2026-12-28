@@ -21,10 +21,10 @@ def p95(series):
     return sorted(series)[math.ceil(.95 * len(series)) - 1]
 
 
-def check(folder, mode):
+def check(folder, mode, count=4320, recall=.95):
     rows = load(folder / (mode + "-frames.csv"))
     summary = load(folder / (mode + ".csv"))
-    require(len(rows) == 4320 and len(summary) == 7, "incomplete benchmark")
+    require(len(rows) == count and len(summary) == 7, "incomplete benchmark")
     require(len({(r["seed"], r["stamp"], r["true_gap_m"]) for r in rows}) == len(rows),
             "duplicate example")
     for entry in summary:
@@ -43,7 +43,7 @@ def check(folder, mode):
                                             float(r["true_yaw_error_rad"]), math.pi))) for r in measured]
         # Independent tighter geometric check on every confirmed example.
         require(max(dy) < .05 and max(dz) < .05 and max(da) < 3, "pose tolerance")
-        require(len(measured) == int(entry["correct"]) and len(measured) >= .95 * len(group),
+        require(len(measured) == int(entry["correct"]) and len(measured) >= recall * len(group),
                 "selection or recall")
         for key, series in [("p95_abs_lateral_m", dy), ("p95_abs_gap_m", dz),
                             ("p95_abs_yaw_deg", da), ("p95_ms", [float(r["core_ms"]) for r in group])]:
@@ -63,4 +63,7 @@ def check(folder, mode):
 if __name__ == "__main__":
     work = Path(sys.argv[1])
     require(check(work, "fusion") == check(work, "lidar"), "benchmark inputs not paired")
+    # Sparse runs: verify the arithmetic and every pose. Recall is reported, not required.
+    for name in ("mid360", "mid360-heldout"):
+        check(work, name, 21600, 0)
     print("PASS independent frame, pairing, error and percentile checks")

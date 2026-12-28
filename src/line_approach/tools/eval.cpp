@@ -6,8 +6,10 @@
 #include <chrono>
 #include <cmath>
 #include <fstream>
+#include <future>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 
 namespace line_approach {
@@ -17,6 +19,13 @@ namespace {
 struct Stats {
   int frames = 0, tracking = 0, correct = 0, wrong_wire = 0, off_target = 0;
   std::vector<double> times, lidar_times, image_times, lateral, gap, yaw;
+  void merge(const Stats& o) {
+    frames += o.frames; tracking += o.tracking; correct += o.correct;
+    wrong_wire += o.wrong_wire; off_target += o.off_target;
+    for (auto m : {&Stats::times, &Stats::lidar_times, &Stats::image_times,
+                   &Stats::lateral, &Stats::gap, &Stats::yaw})
+      (this->*m).insert((this->*m).end(), (o.*m).begin(), (o.*m).end());
+  }
   void record(const Result& r, const Example* truth, double ms) {
     ++frames;
     times.push_back(ms);
@@ -59,15 +68,14 @@ void print(const Stats& s, const std::string& distance) {
 }
 
 void run_frame(Perception& p, const Frame& f, int seed, const Example* truth,
-               Stats& stats, Stats& all, std::ofstream& csv) {
+               Stats& stats, std::ostream* csv) {
   const auto start = std::chrono::steady_clock::now();
   const auto r = p.update(f);
   const double ms = std::chrono::duration<double, std::milli>(
       std::chrono::steady_clock::now() - start).count();
   stats.record(r, truth, ms);
-  all.record(r, truth, ms);
-  if (!csv.is_open()) return;
-  csv << seed << ',' << std::setprecision(17) << f.stamp << ',' << name(r.status)
+  if (!csv) return;
+  *csv << seed << ',' << std::setprecision(17) << f.stamp << ',' << name(r.status)
       << ',' << r.candidates << ',' << r.hits << ',' << r.inliers << ',' << r.rms
       << ',' << r.lateral << ',' << r.gap << ',' << r.yaw_error
       << ',' << r.foot_world.x() << ',' << r.foot_world.y() << ',' << r.foot_world.z()
@@ -82,7 +90,9 @@ void run_frame(Perception& p, const Frame& f, int seed, const Example* truth,
 int evaluate(int argc, char** argv) {
   BagOptions opt;
   std::string path, yaml, output;
-  bool synthetic = false, lidar_only = false;
+  bool synthetic = false, lidar_only = false, single_scan = false;
+  Sensor sensor;
+  int first_seed = 1;
   for (int i = 1; i < argc; ++i) {
     const std::string key = argv[i];
     auto value = [&]() -> std::string {
@@ -94,6 +104,11 @@ int evaluate(int argc, char** argv) {
     else if (key == "--config") yaml = value();
     else if (key == "--csv") output = value();
     else if (key == "--lidar-only") lidar_only = true;
+    else if (key == "--mid360") sensor.mid360 = true;
+    else if (key == "--single-scan") single_scan = true;
+    else if (key == "--first-seed") first_seed = std::stoi(value());
+    else if (key == "--wire-mm") sensor.wire_d = std::stod(value()) / 1000;
+    else if (key == "--tilt-deg") sensor.tilt = std::stod(value()) * pi / 180;
     else if (key == "--cloud") opt.cloud_topic = value();
     else if (key == "--odom") opt.odom_topic = value();
     else if (key == "--image") opt.image_topic = value();
@@ -101,8 +116,8 @@ int evaluate(int argc, char** argv) {
     else throw std::invalid_argument("unknown argument: " + key);
   }
   if (synthetic != path.empty() || (synthetic && !yaml.empty()) ||
-      (!synthetic && (yaml.empty() || output.empty())))
-    throw std::invalid_argument("line_eval (--synthetic | --bag FILE --config YAML --csv OUT) "
+      (!synthetic && (yaml.empty() || output.empty() || sensor.mid360 || single_scan)))
+    throw std::invalid_argument("line_eval (--synthetic [--first-seed N] [--mid360 [--single-scan --wire-mm D --tilt-deg A]] | --bag FILE --config YAML --csv OUT) "
                                 "[--lidar-only] [--cloud TOPIC --odom TOPIC --image TOPIC --imu-is-body]");
   std::ofstream csv;
   if (!output.empty()) {
@@ -120,16 +135,34 @@ int evaluate(int argc, char** argv) {
     std::cout << "gap_m,frames,warmup,correct,wrong_wire,off_target,correct_pct,"
                  "p95_abs_lateral_m,p95_abs_gap_m,p95_abs_yaw_deg,p50_ms,p95_ms,max_ms,"
                  "lidar_p95_ms,vision_frames,vision_p95_ms\n";
-    for (double gap : {1.0, 1.5, 2.0, 3.0, 4.0, 5.0}) {
+    // Sparse scans need a longer hover to acquire. Acquisition frames still count as misses.
+    const int frames = sensor.mid360 ? 300 : 60;
+    using Job = std::pair<Stats, std::string>;
+    const auto run_gap = [=](double gap) -> Job {
       Stats bin;
-      for (int seed = 1; seed <= 12; ++seed) {
-        Perception tracker(survey(seed, !lidar_only));
-        for (int frame = 0; frame < 60; ++frame) {
-          const auto ex = make_scene(seed, frame, gap, !lidar_only);
-          run_frame(tracker, ex.frame, seed, &ex, bin, all, csv);
+      std::ostringstream rows;
+      for (int seed = first_seed; seed < first_seed + 12; ++seed) {
+        auto cfg = survey(seed, !lidar_only, sensor);
+        if (single_scan) cfg.window_s = 0;
+        Perception tracker(cfg);
+        for (int frame = 0; frame < frames; ++frame) {
+          const auto ex = make_scene(seed, frame, gap, !lidar_only, sensor);
+          run_frame(tracker, ex.frame, seed, &ex, bin, &rows);
         }
       }
-      print(bin, std::to_string(gap));
+      return {bin, rows.str()};
+    };
+    const double gaps[] = {1.0, 1.5, 2.0, 3.0, 4.0, 5.0};
+    std::vector<std::future<Job>> jobs;
+    for (double gap : gaps)
+      jobs.push_back(std::async(sensor.mid360 ? std::launch::async : std::launch::deferred,
+                                run_gap, gap));
+    for (std::size_t i = 0; i < jobs.size(); ++i) {
+      const auto job = jobs[i].get();
+      const Stats& bin = job.first;
+      all.merge(bin);
+      if (csv.is_open()) csv << job.second;
+      print(bin, std::to_string(gaps[i]));
       ok &= bin.correct * 100 >= 95 * bin.frames && !bin.wrong_wire && !bin.off_target;
     }
     print(all, "ALL");
@@ -138,11 +171,10 @@ int evaluate(int argc, char** argv) {
     Config cfg = load_config(yaml);
     if (lidar_only) cfg.enable_vision = false;
     Perception tracker(cfg);
-    Stats replay;
     read_bag(path, cfg, opt, [&](const Frame& frame) {
-      run_frame(tracker, frame, -1, nullptr, replay, all, csv);
+      run_frame(tracker, frame, -1, nullptr, all, &csv);
     });
-    std::cout << "replayed=" << replay.frames << " core_p95_ms=" << percentile(replay.times, .95)
+    std::cout << "replayed=" << all.frames << " core_p95_ms=" << percentile(all.times, .95)
               << " unlabelled: inspect CSV, no accuracy claim\n";
 #else
     throw std::runtime_error("Rebuild with LINE_WITH_ROSBAG=ON");

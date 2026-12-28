@@ -1,5 +1,6 @@
 #pragma once
 #include "line_approach/types.hpp"
+#include <deque>
 #include <functional>
 
 namespace line_approach {
@@ -29,6 +30,12 @@ class Perception {
   void reset();
 
  private:
+  struct Scan { double stamp; Cloud points; };
+  Cloud accumulate(const Frame& frame, const Vec& top);
+  bool still_visible(const Wire& wire) const;
+
+  std::deque<Scan> scans_;  // registered returns near the vehicle, oldest first
+  double window_ = 0;       // seconds of scans_ in use, at most Config::window_s
   Config cfg_;
   ImageDetector image_detector_;
   double last_stamp_ = -1;

@@ -1,0 +1,7 @@
+8 synthetic frames, lateral 0.15 m, top gap 1.50 m, final image shifted +0.22 m
+replayed=8 core_p95_ms=26.562575 unlabelled: inspect CSV, no accuracy claim
+Linux process peak RSS (KiB): 25320
+replayed=8 core_p95_ms=27.427628 unlabelled: inspect CSV, no accuracy claim
+Linux process peak RSS (KiB): 22860
+PASS replay.csv (8 frames), last state inconsistent
+PASS baseline.csv (8 frames), last state confirmed

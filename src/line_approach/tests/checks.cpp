@@ -147,6 +147,16 @@ void run() {
   f = sample();
   next(); next();
   check(next().status == Status::confirmed && calls == 3, "replaceable vision frontend");
+  c = Config();
+  c.enable_vision = false;
+  c.window_s = 5;
+  p = Perception(c);
+  f = sample();
+  bool steady = true;
+  for (int i = 0; i < 40; ++i) steady &= next().status == Status::confirmed || i < 2;
+  check(steady, "dense accumulated returns stay confirmed");
+  f.points_world.clear();
+  check(next().status == Status::no_target, "accumulated history cannot hide a vanished wire");
   f.stamp += .1;
   f.image_stamp = f.stamp;
   f.world_from_body.translation().z() = nan_value;

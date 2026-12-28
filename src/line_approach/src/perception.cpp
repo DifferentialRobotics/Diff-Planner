@@ -43,6 +43,9 @@ Perception::Perception(Config c, ImageDetector image_detector)
                    cfg_.ambiguity_margin, k.fx, k.fy}) {
     if (!std::isfinite(x) || x <= 0) throw std::invalid_argument("invalid scale or threshold");
   }
+  if (!(cfg_.window_s >= 0 && cfg_.window_s <= 10) || cfg_.window_inliers < cfg_.min_inliers ||
+      !(cfg_.min_side_fraction >= 0 && cfg_.min_side_fraction <= 0.5))
+    throw std::invalid_argument("invalid accumulation window or side fraction");
   if (!cfg_.prior_world.allFinite() || !std::isfinite(cfg_.prior_yaw) ||
       !cfg_.robot_top_body.allFinite() || !rigid(k.body_from_camera) ||
       k.width < 64 || k.height < 64 || k.width > 4096 || k.height > 4096 ||
@@ -58,6 +61,55 @@ void Perception::reset() {
   hits_ = 0;
   anchored_ = false;
   have_image_track_ = false;
+  scans_.clear();
+}
+
+Cloud Perception::accumulate(const Frame& f, const Vec& top) {
+  Scan scan{f.stamp, {}};
+  const double reach = std::hypot(cfg_.roi_along, cfg_.roi_cross) + 1;
+  for (const auto& p : f.points_world) {
+    const Vec d = p - top;
+    if (d.allFinite() && std::abs(d.z()) < cfg_.roi_above + 1 && d.head<2>().norm() < reach)
+      scan.points.push_back(p);
+  }
+  scans_.push_back(std::move(scan));
+  while (scans_.front().stamp < f.stamp - cfg_.window_s) scans_.pop_front();
+  Cloud merged;
+  for (const auto& s : scans_)
+    if (s.stamp >= f.stamp - window_)
+      merged.insert(merged.end(), s.points.begin(), s.points.end());
+  return merged;
+}
+
+// A window keeps fitting a wire that has already vanished. Compare the returns in
+// every trailing group of scans with the window average and report a loss once such
+// a shortfall is implausible for a Poisson count (Chernoff bound below 1e-4, evaluated
+// as a logarithm so dense windows cannot underflow). Sparse returns take longer to judge.
+bool Perception::still_visible(const Wire& w) const {
+  const Vec axis(std::cos(w.yaw), std::sin(w.yaw), 0), side = left(w.yaw);
+  std::vector<int> counts;
+  int total = 0;
+  for (const auto& scan : scans_) {
+    if (scan.stamp < scans_.back().stamp - window_) continue;
+    int n = 0;
+    for (const auto& p : scan.points) {
+      const Vec d = p - w.foot_world;
+      const double s = axis.dot(d);
+      n += std::hypot(side.dot(d), d.z() - s * (w.slope + w.sag * s)) <= cfg_.inlier_m;
+    }
+    counts.push_back(n);
+    total += n;
+  }
+  int recent = 0;
+  for (std::size_t k = 1; k <= counts.size(); ++k) {
+    recent += counts[counts.size() - k];
+    const double expected = double(total) * k / counts.size();
+    if (recent >= expected) continue;
+    const double evidence =
+        expected - recent + (recent ? recent * std::log(recent / expected) : 0.0);
+    if (evidence > std::log(1e4)) return false;
+  }
+  return true;
 }
 
 Result Perception::update(const Frame& f) {
@@ -66,6 +118,7 @@ Result Perception::update(const Frame& f) {
     out.status = status;
     hits_ = 0;
     have_image_track_ = false;
+    window_ = cfg_.window_s;
     return out;
   };
   if (!std::isfinite(f.stamp) || f.stamp < 0 || f.stamp <= last_stamp_)
@@ -73,6 +126,7 @@ Result Perception::update(const Frame& f) {
   if (f.stamp - last_stamp_ > cfg_.max_age) {
     hits_ = 0;
     have_image_track_ = false;
+    scans_.clear();
   }
   last_stamp_ = f.stamp;
   if (!rigid(f.world_from_body) || f.world_from_body.linear().col(0).head<2>().norm() < 1e-4)
@@ -81,7 +135,12 @@ Result Perception::update(const Frame& f) {
   const Vec top = f.world_from_body * cfg_.robot_top_body;
   using Clock = std::chrono::steady_clock;
   const auto start_lidar = Clock::now();
-  const auto wires = extract_wires(f.points_world, top, cfg_);
+  const bool window = cfg_.window_s > 0;
+  if (hits_ == 0) window_ = cfg_.window_s;
+  const auto wires = window
+      ? extract_wires(accumulate(f, top), top, cfg_,
+                      hits_ > 0 ? &track_ : anchored_ ? &anchor_ : nullptr)
+      : extract_wires(f.points_world, top, cfg_);
   out.lidar_ms = std::chrono::duration<double, std::milli>(Clock::now() - start_lidar).count();
   out.candidates = wires.size();
 
@@ -108,6 +167,10 @@ Result Perception::update(const Frame& f) {
   if (runner - score <= cfg_.ambiguity_margin) return reject(Status::ambiguous);
 
   const Wire& w = *best;
+  if (window && !still_visible(w)) return reject(Status::no_target);
+  if (window)
+    window_ = std::clamp((window_ + 0.1) * cfg_.window_inliers / w.inliers,
+                         std::min(0.5, cfg_.window_s), cfg_.window_s);
   const auto same_span = [&](const Wire& ref) {
     const Vec d = w.foot_world - ref.foot_world;
     return std::abs(left(ref.yaw).dot(d)) <= cfg_.vision_lateral_gate &&

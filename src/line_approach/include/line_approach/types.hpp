@@ -38,6 +38,11 @@ struct Config {
   double roi_along = 6.0, roi_cross = 3.0, roi_above = 7.0;
   double inlier_m = 0.045, min_span = 2.2;
   int min_inliers = 16;
+  double min_side_fraction = 0.20;  // share of returns required on each side of the foot
+  // Longest history of registered returns fitted together. Zero fits each scan on its
+  // own. While tracking, the window shrinks to what window_inliers returns need.
+  double window_s = 0;
+  int window_inliers = 120;
   double vision_range = 2.0, vision_lateral_gate = 0.10, vision_yaw_gate = 0.10;
   double max_skew = 0.05, max_age = 0.30;
   int confirm_frames = 3;
@@ -55,6 +60,7 @@ struct Wire {
   Vec foot_world; // horizontal closest point to robot top, with fitted z
   double yaw;     // tangent, radians, oriented along prior
   double sag;     // quadratic coefficient (1/m)
+  double slope;   // vertical slope along the tangent at the foot
   double span;
   int inliers;
   double rms;
@@ -68,7 +74,9 @@ struct Vision {
 };
 
 // The prior selects the target AFTER fitting. Return all supported wire candidates.
-std::vector<Wire> extract_wires(const Cloud& world, const Vec& top, const Config& cfg);
+// An optional previous estimate adds one starting point. It passes the same checks.
+std::vector<Wire> extract_wires(const Cloud& world, const Vec& top, const Config& cfg,
+                                const Wire* previous = nullptr);
 Vision detect_image(const Frame& frame, const Wire& lidar, const Config& cfg);
 
 }  // namespace line_approach

@@ -15,12 +15,15 @@ prior_lateral_gate: 0.65
 prior_height_gate: 0.65
 prior_yaw_gate: 0.35
 ambiguity_margin: 0.20
-roi_along: 6.0
+roi_along: 12.0
 roi_cross: 3.0
 roi_above: 7.0
-inlier_m: 0.045
+inlier_m: 0.08
 min_span: 2.2
 min_inliers: 16
+min_side_fraction: 0.08   # a 15 deg nose-down lidar sees far fewer returns ahead
+window_s: 5.0             # longest accumulation, shrinks while returns are plentiful
+window_inliers: 120
 vision_range: 2.0
 vision_lateral_gate: 0.10
 vision_yaw_gate: 0.10

@@ -43,6 +43,9 @@ Config load_config(const std::string& path) {
   read("inlier_m", c.inlier_m);
   read("min_span", c.min_span);
   read("min_inliers", c.min_inliers);
+  read("min_side_fraction", c.min_side_fraction);
+  read("window_s", c.window_s);
+  read("window_inliers", c.window_inliers);
   read("vision_range", c.vision_range);
   read("vision_lateral_gate", c.vision_lateral_gate);
   read("vision_yaw_gate", c.vision_yaw_gate);

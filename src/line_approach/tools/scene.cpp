@@ -20,9 +20,18 @@ struct Site {
   Vec axis() const { return Vec(std::cos(yaw), std::sin(yaw), 0); }
   Vec normal() const { return Vec(-std::sin(yaw), std::cos(yaw), 0); }
 };
+
+// Closest approach of the ray o + t*d and the line p + s*u. Unit directions.
+struct Approach { double t, s, distance; };
+Approach approach(const Vec& o, const Vec& d, const Vec& p, const Vec& u) {
+  const Vec n = d.cross(u), w = p - o;
+  const double n2 = n.squaredNorm();
+  if (n2 < 1e-9) return {-1, 0, 1e9};
+  return {w.cross(u).dot(n) / n2, w.cross(d).dot(n) / n2, std::abs(w.dot(n)) / std::sqrt(n2)};
+}
 }  // namespace
 
-Config survey(int seed, bool vision) {
+Config survey(int seed, bool vision, const Sensor& sensor) {
   const Site s(seed);
   Config c;
   c.enable_vision = vision;
@@ -30,12 +39,18 @@ Config survey(int seed, bool vision) {
   c.prior_world = Vec(0, 0, 8 + s.height) + s.bias * s.normal();
   c.camera.body_from_camera.translation() = Vec(0.14, 0.035, 0.07);
   c.robot_top_body = Vec(0.04, -0.03, 0.3);
+  if (sensor.mid360) {
+    c.window_s = 5.0;
+    c.roi_along = 12.0;
+    c.inlier_m = 0.08;  // range noise plus angular noise at 8 m slant range
+    c.min_side_fraction = 0.08;
+  }
   return c;
 }
 
-Example make_scene(int seed, int tick, double gap, bool vision) {
+Example make_scene(int seed, int tick, double gap, bool vision, const Sensor& sensor) {
   const Site s(seed);
-  const auto c = survey(seed, vision);
+  const auto c = survey(seed, vision, sensor);
   Example ex;
   Frame& f = ex.frame;
   f.stamp = 1.0 + 0.1 * tick;
@@ -72,8 +87,10 @@ Example make_scene(int seed, int tick, double gap, bool vision) {
       f.bgr.row(j).setTo(cv::Scalar(235, 200 + j / 20, 153 + j / 12));
   }
   // Curved target, lower parallel wire, track-side wire. All have the same appearance.
-  for (const auto yz : {std::pair<double,double>{0, 0}, {-1.2, -0.83}, {-2.15, -0.32}}) {
-    for (int i = 0; i < 320; ++i)
+  const std::pair<double,double> layout[] = {{0, 0}, {-1.2, -0.83}, {-2.15, -0.32}};
+  for (const auto& yz : layout) {
+    if (!sensor.target && &yz == layout) continue;
+    for (int i = 0; !sensor.mid360 && i < 320; ++i)
       observe(wire(station + 5.9 * u(rng), yz.first, yz.second));
     if (!vision) continue;
     cv::Point prev;
@@ -90,12 +107,56 @@ Example make_scene(int seed, int tick, double gap, bool vision) {
       visible = true;
     }
   }
+  if (sensor.mid360) {
+    // First return per ray, uniform over the solid angle of the tilted field of view.
+    const Eigen::Matrix3d mount =
+        f.world_from_body.linear() * Eigen::AngleAxisd(sensor.tilt, Vec::UnitY()).toRotationMatrix();
+    const double low = std::sin(-7 * pi / 180), high = std::sin(52 * pi / 180);
+    const Vec pole = 3.5 * s.axis() - 0.7 * s.normal(), arm = 3.5 * s.axis() + Vec(0, 0, 7.7);
+    for (int i = 0; i < sensor.rays; ++i) {
+      const double az = pi * u(rng), sz = low + (high - low) * (u(rng) + 1) / 2;
+      const double c_el = std::sqrt(1 - sz * sz);
+      const Vec d = mount * Vec(c_el * std::cos(az), c_el * std::sin(az), sz);
+      double range = 40;
+      for (const auto& yz : layout) {
+        if (!sensor.target && &yz == layout) continue;
+        double x = station;
+        Approach hit{};
+        for (int k = 0; k < 3; ++k) {  // Newton steps onto the sagging curve
+          const Vec tangent = (s.axis() + 2 * s.curvature * x * Vec::UnitZ()).normalized();
+          hit = approach(lidar, d, wire(x, yz.first, yz.second), tangent);
+          x = std::clamp(x + hit.s * tangent.dot(s.axis()), -25.0, 25.0);
+        }
+        if (hit.t > 0.4 && hit.distance < sensor.wire_d / 2) range = std::min(range, hit.t);
+      }
+      const auto post = approach(lidar, d, pole, Vec::UnitZ());
+      if (post.t > 0.4 && post.distance < 0.15 && post.s < 9.5) range = std::min(range, post.t);
+      const auto beam = approach(lidar, d, arm, s.normal());
+      if (beam.t > 0.4 && beam.distance < 0.04 && std::abs(beam.s) < 2.5)
+        range = std::min(range, beam.t);
+      if (range >= 40) continue;
+      // 1.5 cm range noise and 0.15 deg angular noise.
+      const Vec jitter(noise(rng), noise(rng), noise(rng));
+      f.points_world.push_back(lidar + (range + 1.5 * noise(rng)) * d + 0.26 * range * jitter);
+    }
+    for (int i = 0; i < 15; ++i)  // sporadic airborne returns
+      f.points_world.push_back(top + Vec(9 * u(rng), 9 * u(rng), 3 + 4 * u(rng)));
+    // The detector only sees estimated odometry: 5 mm and 0.1 deg per-frame error.
+    Pose error = Pose::Identity();
+    error.linear() = Eigen::AngleAxisd(0.17 * noise(rng), Vec(u(rng), u(rng), u(rng)).normalized())
+                         .toRotationMatrix();
+    error.translation() = 0.5 * Vec(noise(rng), noise(rng), noise(rng));
+    const Pose estimated = f.world_from_body * error;
+    const Pose shift = estimated * f.world_from_body.inverse();
+    for (auto& p : f.points_world) p = shift * p;
+    f.world_from_body = estimated;
+  }
   // A pole and a transverse arm. Noise is sampled independently, including out-of-ROI points.
-  for (int i = 0; i < 190; ++i) {
+  for (int i = 0; !sensor.mid360 && i < 190; ++i) {
     observe(Vec(0,0,5.5 + 4 * u(rng)) + 3.5 * s.axis() - 0.7 * s.normal());
     observe(Vec(0,0,7.7) + 3.5 * s.axis() + 2.5 * u(rng) * s.normal());
   }
-  for (int i = 0; i < 1300; ++i)
+  for (int i = 0; !sensor.mid360 && i < 1300; ++i)
     observe(top + Vec(9 * u(rng), 9 * u(rng), 3 + 4 * u(rng)));
   std::shuffle(f.points_world.begin(), f.points_world.end(), rng);
   if (vision) {

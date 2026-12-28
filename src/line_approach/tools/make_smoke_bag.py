@@ -12,7 +12,7 @@ from sensor_msgs.point_cloud2 import create_cloud_xyz32
 from std_msgs.msg import Header
 
 
-def cloud(stamp, rng):
+def clouds(stamp, rng):
     points = []
     for y, z in [(0.15, 4.0), (-1.3, 3.4)]:
         for sign in (-1, 1):
@@ -21,7 +21,9 @@ def cloud(stamp, rng):
                 points.append((x, y + rng.gauss(0, 0.002),
                                z + 0.004 * x * x + rng.gauss(0, 0.002)))
     rng.shuffle(points)
-    return create_cloud_xyz32(Header(stamp=stamp, frame_id="world"), points)
+    body = [(x, y, z - 2.2) for x, y, z in points]  # odometry below is a pure 2.2 m lift
+    return (create_cloud_xyz32(Header(stamp=stamp, frame_id="world"), points),
+            create_cloud_xyz32(Header(stamp=stamp, frame_id="imu"), body))
 
 
 def image(stamp, target_y):
@@ -46,10 +48,11 @@ def main():
                             child_frame_id="base_link")
             odom.pose.pose.position.z = 2.2
             odom.pose.pose.orientation.w = 1.0
-            points = cloud(Time(100, start_ns + 8_000_000), rng)
+            points, body = clouds(Time(100, start_ns + 8_000_000), rng)
             rgb = image(Time(100, start_ns + 18_000_000), 0.15 + (0.22 if i == 7 else 0))
             bag.write("/ekf/ekf_odom", odom, odom.header.stamp)
             bag.write("/laserMapping/cloud_registered", points, points.header.stamp)
+            bag.write("/laserMapping/cloud_registered_body", body, body.header.stamp)
             bag.write("/camera/color/image_raw", rgb, rgb.header.stamp)
     print("8 synthetic frames, lateral 0.15 m, top gap 1.50 m, final image shifted +0.22 m")
 

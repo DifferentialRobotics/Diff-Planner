@@ -15,10 +15,12 @@ using Points = std::vector<Point>;
 struct Strip { double m, b, z; int votes; };
 constexpr double height_bin = 0.45;
 constexpr std::size_t max_points = 20000;
+constexpr int cell_cap = 4;
 
 // Overlapping Hough cells in (slope, offset, height). Voting for support
 // on BOTH sides of the overhead blind cone suppresses dense vertical poles.
-std::vector<Strip> vote(const Points& pts, const Config& cfg) {
+// A bin counts at most cell_cap returns per longitudinal cell, for the same reason.
+std::vector<Strip> vote(Points pts, const Config& cfg) {
   const double limit = std::tan(cfg.prior_yaw_gate);
   const double dy = 2.5 * cfg.inlier_m;
   const double bound = cfg.roi_cross + cfg.roi_along * limit;
@@ -27,7 +29,9 @@ std::vector<Strip> vote(const Points& pts, const Config& cfg) {
   const int ny = 2 + int(2 * bound / dy);
   const int nz = 2 + int(cfg.roi_above / height_bin);
   const int steps = std::clamp(int(std::ceil(4 * limit * cfg.roi_along / dy)), 1, 128);
-  struct Bin { int left = 0, right = 0; };
+  const auto cell = [&](const Point& p) { return int((p.x + cfg.roi_along) / dy); };
+  std::sort(pts.begin(), pts.end(), [](const Point& a, const Point& b) { return a.x < b.x; });
+  struct Bin { int left = 0, right = 0, last = -1, same = 0; };
   std::vector<Bin> grid(ny * nz);
   std::vector<Strip> peaks;
   const auto more_votes = [](const Strip& a, const Strip& b) { return a.votes > b.votes; };
@@ -38,6 +42,11 @@ std::vector<Strip> vote(const Points& pts, const Config& cfg) {
       const int j = std::clamp(int((p.y - m * p.x + bound) / dy), 0, ny - 2);
       const int k = int(p.z / height_bin);
       auto& bin = grid[j * nz + k];
+      if (bin.last != cell(p)) {
+        bin.last = cell(p);
+        bin.same = 0;
+      }
+      if (++bin.same > cell_cap) continue;
       ++(p.x < 0 ? bin.left : bin.right);
     }
     const auto first = peaks.size();
@@ -111,13 +120,24 @@ Points supported(Points pts, double slope, double radius) {
 
 // Three distinct longitudinal samples constrain a sagging span. Limit trials
 // per strip and keep the seed fixed for reproducible offline evaluation.
+// Samples are drawn per longitudinal cell and each cell scores at most cell_cap returns:
+// a dense crossarm fills few cells, so it cannot outvote a sparse wire spanning many.
 bool consensus(const Points& pts, const Config& cfg, Model& model) {
+  const double width = 2.5 * cfg.inlier_m;
+  std::vector<Points> cells(1 + std::size_t(2 * cfg.roi_along / width));
+  for (const auto& p : pts)
+    cells[std::min(cells.size() - 1, std::size_t((p.x + cfg.roi_along) / width))].push_back(p);
+  cells.erase(std::remove_if(cells.begin(), cells.end(),
+                             [](const Points& c) { return c.empty(); }), cells.end());
   std::mt19937 rng(712381);
-  std::uniform_int_distribution<std::size_t> index(0, pts.size() - 1);
+  const auto draw = [&]() -> Point {
+    const auto& c = cells[rng() % cells.size()];
+    return c[rng() % c.size()];
+  };
   const double radius2 = std::pow(1.5 * cfg.inlier_m, 2);
   double best = 0;
   for (int trial = 0; trial < 240; ++trial) {
-    Point a = pts[index(rng)], b = pts[index(rng)], c = pts[index(rng)];
+    Point a = draw(), b = draw(), c = draw();
     if (a.x > b.x) std::swap(a, b);
     if (b.x > c.x) std::swap(b, c);
     if (a.x > b.x) std::swap(a, b);
@@ -133,8 +153,14 @@ bool consensus(const Points& pts, const Config& cfg, Model& model) {
     t.h = a.z - a.x * (t.d + t.q * a.x);
     if (t.q < -0.025 || t.q > 0.08 || std::abs(t.d) > 0.35) continue;
     double score = 0;
-    for (const auto& p : pts) {
-      score += std::max(0.0, 1.0 - t.residual2(p) / radius2);
+    for (const auto& cell : cells) {
+      std::array<double, cell_cap> top{};  // descending
+      for (const auto& p : cell) {
+        double v = 1.0 - t.residual2(p) / radius2;
+        for (auto& kept : top)
+          if (v > kept) std::swap(v, kept);
+      }
+      for (double v : top) score += v;
     }
     if (score > best) {
       best = score;
@@ -211,18 +237,19 @@ bool describe(const Points& pts, const Config& cfg, const Model& t,
   for (int side : {0, 1}) {
     // Effective number of cells = (sum hits)^2 / sum(hits^2).
     const int n = support[side];
-    if (n < std::max(3, count / 5) || n * n < 3 * sum_squares[side]) return false;
+    if (n < std::max(3.0, cfg.min_side_fraction * count) || n * n < 3 * sum_squares[side]) return false;
   }
   const double rms = std::sqrt(error / count);
   if (rms > 0.60 * cfg.inlier_m) return false;
   wire = {top + x * along + (t.m * x + t.b) * left + height * Vec::UnitZ(),
-          cfg.prior_yaw + yaw_delta, t.q / (norm * norm), max_s - min_s, count, rms};
+          cfg.prior_yaw + yaw_delta, t.q / (norm * norm), (t.d + 2 * t.q * x) / norm, max_s - min_s, count, rms};
   return true;
 }
 
 }  // namespace
 
-std::vector<Wire> extract_wires(const Cloud& world, const Vec& top, const Config& cfg) {
+std::vector<Wire> extract_wires(const Cloud& world, const Vec& top, const Config& cfg,
+                                const Wire* previous) {
   if (!top.allFinite() || !std::isfinite(cfg.prior_yaw) ||
       !(cfg.prior_yaw_gate > 0 && cfg.prior_yaw_gate < pi / 2) ||
       !(cfg.inlier_m > 0 && std::isfinite(cfg.inlier_m)) || cfg.min_inliers < 6 ||
@@ -247,6 +274,17 @@ std::vector<Wire> extract_wires(const Cloud& world, const Vec& top, const Config
   // Compare fitted evidence across strips before assigning returns globally.
   struct Proposal { Model model; double score; };
   std::vector<Proposal> proposals;
+  const double turn = previous ? std::remainder(previous->yaw - cfg.prior_yaw, 2 * pi) : 0;
+  if (previous && std::abs(turn) < pi / 2) {
+    const Vec d = previous->foot_world - top;
+    const double x = along.dot(d), m = std::tan(turn), norm = std::hypot(1.0, m);
+    const double q = previous->sag * norm * norm, slope = previous->slope * norm;
+    Model t{m, left.dot(d) - m * x, d.z() - x * (slope - q * x), slope - 2 * q * x, q};
+    Wire wire;
+    if (refine(roi, cfg, 1.5 * cfg.inlier_m, t) && refine(roi, cfg, cfg.inlier_m, t) &&
+        describe(roi, cfg, t, top, along, left, wire))
+      proposals.push_back({t, wire.inliers * (1 - wire.rms / cfg.inlier_m)});
+  }
   Points local;
   for (const auto& s : vote(roi, cfg)) {
     local.clear();

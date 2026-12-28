@@ -24,6 +24,8 @@ cmake --build "$build" -j4
 (cd "$build" && ctest --output-on-failure)
 "$build/line_eval" --synthetic --csv "$build/frames.csv"
 "$build/line_eval" --synthetic --lidar-only --csv "$build/lidar.csv"
+# 接近实际的稀疏点云、15° 前倾。5 m 档未达 95%，因此退出码为 2
+"$build/line_eval" --synthetic --mid360 --lidar-only --csv "$build/mid360.csv"
 ```
 
 ## 回放自己的数据
@@ -38,13 +40,13 @@ ln -s "$PWD" "$work/src/line_approach"
 (cd "$work" && catkin_make -DCMAKE_BUILD_TYPE=Release -j4)
 exe="$work/devel/lib/line_approach/line_eval"
 "$exe" --bag /path/to/recording.bag --config /path/to/calibrated.yaml \
-  --cloud /laserMapping/cloud_registered --odom /ekf/ekf_odom \
+  --cloud /laserMapping/cloud_registered_body --imu-is-body --odom /ekf/ekf_odom \
   --image /camera/color/image_rect_color --csv "$work/observations.csv"
 ```
 
 | 输入 | 约定 |
 | --- | --- |
-| `--cloud` | 默认 `/laserMapping/cloud_registered`，`sensor_msgs/PointCloud2`，浮点 XYZ，帧名 `world`。只有核实 IMU 和机体系旋转、平移均为单位变换后，才可给 `/laserMapping/cloud_registered_body` 加 `--imu-is-body`。不直接解码原始 Livox CustomMsg。 |
+| `--cloud` | 默认 `/laserMapping/cloud_registered_body`，`sensor_msgs/PointCloud2`，浮点 XYZ，帧名 `imu`。须先核实 IMU 和机体系旋转、平移均为单位变换，再加 `--imu-is-body`，否则拒绝读取。也接受 `world` 帧点云，但 `/laserMapping/cloud_registered` 默认经过 0.5 m 体素降采样，不适合找线。不直接解码原始 Livox CustomMsg。 |
 | `--odom` | 默认 `/ekf/ekf_odom`，`nav_msgs/Odometry`，父帧 `world`。空子帧须由使用者确认代表机体，支持 `body`、`base_link` 及显式确认的 `imu`。 |
 | `--image` | 默认 `/camera/color/image_raw`。输入应已校正为针孔图像，BGR8 或 RGB8，分辨率与 YAML 一致。库不去畸变。若原图有畸变，请提供经校正的话题及对应内参。 |
 | 纯雷达基线 | 显式加 `--lidar-only`，或在 YAML 中设 `enable_vision: false`。启用视觉时，雷达测得的竖直间隙小于 2 m 才进行视觉核验，缺图或不一致时拒绝输出位置。 |
