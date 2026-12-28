@@ -35,7 +35,7 @@
 在 Ubuntu 20.04 + ROS Noetic 下运行离线验证，不需要飞控、雷达或相机：
 
 ```bash
-git clone https://github.com/ykPuuu/Diff-Planner.git wire-approach-uav
+git clone https://github.com/ykPuuu/wire-approach-uav.git
 cd wire-approach-uav/src/line_approach
 source /opt/ros/noetic/setup.bash
 bash tools/verify.sh
