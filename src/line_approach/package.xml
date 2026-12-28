@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>line_approach</name>
+  <version>0.1.0</version>
+  <description>Offline overhead wire perception and relative pose evaluation.</description>
+  <maintainer email="216126898+ykPuuu@users.noreply.github.com">ykPuuu</maintainer>
+  <license>GPL-3.0</license>
+  <buildtool_depend>catkin</buildtool_depend>
+  <depend>eigen</depend>
+  <depend>libopencv-dev</depend>
+  <depend>yaml-cpp</depend>
+  <depend>rosbag</depend>
+  <depend>nav_msgs</depend>
+  <depend>sensor_msgs</depend>
+</package>

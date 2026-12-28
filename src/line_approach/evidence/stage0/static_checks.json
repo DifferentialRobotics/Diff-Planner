@@ -1,0 +1,411 @@
+{
+  "scope": "Static source review only. No ROS runtime, hardware or flight test.",
+  "version": {
+    "main": "5f8551203426b371c22de55e5961d04cf7639c60",
+    "faster_lio": "a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8",
+    "px4ctrl": "f85626fe0fed31a7b6609aaa89c796eb32506d44"
+  },
+  "method": "Python 3.13.9 ElementTree and PyYAML 6.0.3 safe_load, C++ parameter name extraction, source comparison, arithmetic. ROS names interpreted at root namespace for drone_id=0. No launch evaluation or C++ execution.",
+  "launch": {
+    "xml_parsed": [
+      "src/diff_planner/plan_manage/launch/exp/run_exp_single_lio.launch",
+      "src/user_command/multipoint/launch/multipointplan_exp_lio.launch",
+      "src/user_command/multipoint/launch/multipointplan_sim.launch",
+      "launch/run_ctrl_lio.launch",
+      "faster-lio/launch/mapping_mid360.launch",
+      "ekf_pose/launch/ekf_lidar.launch",
+      "src/diff_planner/plan_manage/launch/include/simulator.xml",
+      "src/diff_planner/plan_manage/launch/sim/run_sim_single.launch",
+      "src/diff_planner/plan_manage/launch/include/run_in_sim.xml",
+      "src/diff_planner/plan_manage/launch/include/advanced_param_sim.xml",
+      "src/diff_planner/plan_manage/launch/include/advanced_param_exp.xml"
+    ],
+    "yaml_parsed": [
+      "config/ctrl_param_fpv.yaml",
+      "faster-lio/config/mid360.yaml",
+      "src/user_command/multipoint/config/points.yaml"
+    ],
+    "real_command": [
+      "/setpoints_cmd",
+      "/setpoints_cmd"
+    ],
+    "real_odometry": [
+      "/ekf/ekf_odom",
+      "/ekf/ekf_odom",
+      "/ekf/ekf_odom",
+      "/ekf/ekf_odom"
+    ],
+    "yaw_subscriber_absolute": "/planning/yaw",
+    "yaw_remap_from": "~planning/yaw",
+    "msg_field_matches": [
+      [
+        "msg",
+        true
+      ],
+      [
+        "pt",
+        true
+      ]
+    ],
+    "required": [
+      "auto_landing",
+      "auto_planning",
+      "back_plan",
+      "fligt_type",
+      "next_distance",
+      "start_plan",
+      "yaml_path"
+    ],
+    "required_missing_real": [],
+    "required_missing_sim": [
+      "auto_landing",
+      "auto_planning"
+    ],
+    "real_multipoint": {
+      "odom_topic": "/ekf/ekf_odom",
+      "next_distance": "0.2",
+      "fligt_type": "1",
+      "start_plan": "1",
+      "back_plan": "1",
+      "auto_planning": "0",
+      "auto_landing": "0"
+    },
+    "active_rows": {
+      "outbound": [
+        [
+          10,
+          0,
+          0.8
+        ]
+      ],
+      "back": [
+        [
+          0,
+          0,
+          0.8
+        ]
+      ]
+    },
+    "record_omissions": [
+      "/laserMapping/cloud_registered",
+      "/laserMapping/cloud_registered_body",
+      "/px4ctrl/state",
+      "/camera/color/image_raw",
+      "/camera/color/camera_info",
+      "/drone_0_planning/trajectory",
+      "/drone_0_traj_server/heartbeat"
+    ]
+  },
+  "real": {
+    "virtual_ceil_m": 2,
+    "virtual_ground_m": 0.1,
+    "grid_resolution_m": 0.2,
+    "inflation_m": 0.4,
+    "inflation_cells": 2,
+    "example_z_rejected": [
+      [
+        0.1,
+        true
+      ],
+      [
+        0.8,
+        false
+      ],
+      [
+        1.999,
+        false
+      ],
+      [
+        2,
+        true
+      ],
+      [
+        5,
+        true
+      ],
+      [
+        7,
+        true
+      ]
+    ],
+    "planner_max_acc": 3,
+    "pcd_save": {
+      "pcd_save_en": true,
+      "interval": -1
+    },
+    "imu": "/mavros/imu/data",
+    "livox_hz_setting": 10,
+    "downsample": 3,
+    "dense": false,
+    "ctrl_hz_setting": 200,
+    "timeout_s": {
+      "odom": 0.5,
+      "rc": 0.5,
+      "cmd": 0.5,
+      "imu": 0.5,
+      "bat": 0.5
+    },
+    "virtual_wall": "true",
+    "cloud": "/laserMapping/cloud_registered"
+  },
+  "sim": {
+    "active_simulator_nodes": [
+      "poscmd_2_odom",
+      "odom_visualization",
+      "pcl_render_node"
+    ],
+    "odom_produced": "/drone_0_visual_slam/odom",
+    "odom_multipoint": "/visual_slam/odom",
+    "virtual_wall": "false",
+    "inflation_m": 0.1,
+    "cpu_render_abs_dz_max_m": 2.8867513459481287,
+    "cpu_render_nominal_hz": 12
+  },
+  "sources": {
+    "git": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/.gitmodules",
+      "blob": "96d807ce2804356fdede8179c328618e792b9a52",
+      "lines": 6
+    },
+    "rd": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/README.md",
+      "blob": "2f3e4b8ccfec43f3726b3b532fcf38434e43a83b",
+      "lines": 177
+    },
+    "script": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/sh_files/run_single_lio.sh",
+      "blob": "cd71789c5d2e7a0e52da2e323a637d7a9548fffb",
+      "lines": 16
+    },
+    "record": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/sh_files/record.sh",
+      "blob": "8e251f6e6644a16a55d0425056ec1808a8e0bb5c",
+      "lines": 194
+    },
+    "lic": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/LICENSE",
+      "blob": "e72bfddabc15be5718a7cc061ac10e47741d8219",
+      "lines": 674
+    },
+    "back": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/sh_files/back.sh",
+      "blob": "d604e9c1107bfbddd4de5b5694acb96689d16e7c",
+      "lines": 18
+    },
+    "start": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/sh_files/pub_trigger.sh",
+      "blob": "e6d96e4460dd8e8db072835a4a34fea2836f877a",
+      "lines": 18
+    },
+    "exp": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/diff_planner/plan_manage/launch/exp/run_exp_single_lio.launch",
+      "blob": "dac9acc9222cdf9cea431e9b311a4359ee3b28bf",
+      "lines": 71
+    },
+    "advanced": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/diff_planner/plan_manage/launch/include/advanced_param_exp.xml",
+      "blob": "e27f6470302b3a499d0c83171a4ad17b25844d4e",
+      "lines": 160
+    },
+    "grid": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/diff_planner/plan_env/include/plan_env/grid_map.h",
+      "blob": "4fc62144c23756838f48603261a2469085f016cd",
+      "lines": 492
+    },
+    "map": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/diff_planner/plan_env/src/grid_map.cpp",
+      "blob": "d1fb7e51544dd0790b65170e54a26ce8ab90fdb6",
+      "lines": 1092
+    },
+    "fsm": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/diff_planner/plan_manage/src/diff_replan_fsm.cpp",
+      "blob": "88ad780ab9d6e604659e3f8fa14d281723f2b5de",
+      "lines": 1061
+    },
+    "ts": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/diff_planner/plan_manage/src/traj_server.cpp",
+      "blob": "f9915e9b1d88b021ce874bd34c8990fb895c54d8",
+      "lines": 361
+    },
+    "mp": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/user_command/multipoint/src/multipointplan.cpp",
+      "blob": "a8ccfa3a881c8dc619ef8bcbec1cba721f24cc66",
+      "lines": 473
+    },
+    "mpx": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/user_command/multipoint/launch/multipointplan_exp_lio.launch",
+      "blob": "3f9e282d09d53904236ef69edd38e1c1997fadc1",
+      "lines": 20
+    },
+    "points": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/user_command/multipoint/config/points.yaml",
+      "blob": "79d9a38d5c9b9d58cef191799d20a4354aec8ee2",
+      "lines": 29
+    },
+    "pos": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/Utils/quadrotor_msgs/msg/PositionCommand.msg",
+      "blob": "49c6fa1d276bdf00ec73f798a320e0a58fc86888",
+      "lines": 22
+    },
+    "state": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/Utils/quadrotor_msgs/msg/Px4ctrlState.msg",
+      "blob": "a30dce67b2e47084b9f2665dbd80b5ba8667a13a",
+      "lines": 11
+    },
+    "sim": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/diff_planner/plan_manage/launch/sim/run_sim_single.launch",
+      "blob": "893f6af13e5f378a1bd690f8033063c1846d2d7b",
+      "lines": 42
+    },
+    "srun": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/diff_planner/plan_manage/launch/include/run_in_sim.xml",
+      "blob": "10035604478dcbefdd9d36a013563045b42ad502",
+      "lines": 102
+    },
+    "sxml": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/diff_planner/plan_manage/launch/include/simulator.xml",
+      "blob": "32472bebd4d1b85a5b3c4cc20139ee7b510b9a26",
+      "lines": 75
+    },
+    "senv": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/diff_planner/plan_manage/launch/include/advanced_param_sim.xml",
+      "blob": "a876dc4eb17522c528023c054c27f5072285d9af",
+      "lines": 150
+    },
+    "smp": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/user_command/multipoint/launch/multipointplan_sim.launch",
+      "blob": "6c74a85be06ef9665630b30a4dc22fa71b07fea2",
+      "lines": 16
+    },
+    "fake": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/uav_simulator/fake_drone/src/poscmd_2_odom.cpp",
+      "blob": "104433dfe591bb78894ff66f28765df0e1079304",
+      "lines": 104
+    },
+    "scm": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/uav_simulator/local_sensing/CMakeLists.txt",
+      "blob": "a6750bea9ef8c776b9c932dfff619b7a9a060f39",
+      "lines": 92
+    },
+    "sense": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/uav_simulator/local_sensing/src/pointcloud_render_node.cpp",
+      "blob": "c47e012d32f092d8ed8c0867bb209f11dbaccbff",
+      "lines": 202
+    },
+    "joy": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/Utils/manual_take_over/src/manual_take_over.cpp",
+      "blob": "d5f2b61e55837af4299ff527e1a04af1445b2ece",
+      "lines": 135
+    },
+    "joyx": {
+      "url": "https://github.com/ykPuuu/Diff-Planner/blob/5f8551203426b371c22de55e5961d04cf7639c60/src/Utils/manual_take_over/launch/take_over_drone.launch",
+      "blob": "abea755a4ce0b0e3b9aa7e791f5f6487aacee58b",
+      "lines": 7
+    },
+    "pnode": {
+      "url": "https://github.com/DifferentialRobotics/px4ctrl/blob/f85626fe0fed31a7b6609aaa89c796eb32506d44/src/px4ctrl_node.cpp",
+      "blob": "e7eb22d9e4db93b6b425a5eac638b0d26a4f89c0",
+      "lines": 142
+    },
+    "pla": {
+      "url": "https://github.com/DifferentialRobotics/px4ctrl/blob/f85626fe0fed31a7b6609aaa89c796eb32506d44/launch/run_ctrl_lio.launch",
+      "blob": "04081d306d1df46b6dae0096cdd8cb5a44cdb5ea",
+      "lines": 10
+    },
+    "pcfg": {
+      "url": "https://github.com/DifferentialRobotics/px4ctrl/blob/f85626fe0fed31a7b6609aaa89c796eb32506d44/config/ctrl_param_fpv.yaml",
+      "blob": "f3543cf2d7c6388693f3ae8a9fc3eb3eb62d0669",
+      "lines": 68
+    },
+    "pi": {
+      "url": "https://github.com/DifferentialRobotics/px4ctrl/blob/f85626fe0fed31a7b6609aaa89c796eb32506d44/src/input.cpp",
+      "blob": "9d9e9f5f771583efad6e50ea61bd6f2d60067db2",
+      "lines": 307
+    },
+    "pf": {
+      "url": "https://github.com/DifferentialRobotics/px4ctrl/blob/f85626fe0fed31a7b6609aaa89c796eb32506d44/src/PX4CtrlFSM.cpp",
+      "blob": "67576a3ac10d9c54fa422915d67ef6b61c64ed0c",
+      "lines": 689
+    },
+    "pctl": {
+      "url": "https://github.com/DifferentialRobotics/px4ctrl/blob/f85626fe0fed31a7b6609aaa89c796eb32506d44/src/controller.cpp",
+      "blob": "edc56d7a3942a45c6409d1906379efca01bda459",
+      "lines": 994
+    },
+    "lla": {
+      "url": "https://github.com/DifferentialRobotics/faster-lio/blob/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8/faster-lio/launch/mapping_mid360.launch",
+      "blob": "a044191ee4381afb98f4da7b5c1653c45cf37083",
+      "lines": 45
+    },
+    "cfg": {
+      "url": "https://github.com/DifferentialRobotics/faster-lio/blob/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8/faster-lio/config/mid360.yaml",
+      "blob": "3b1571586b36d89be9d392a0873174c1fee2076e",
+      "lines": 57
+    },
+    "laser": {
+      "url": "https://github.com/DifferentialRobotics/faster-lio/blob/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8/faster-lio/src/laser_mapping.cc",
+      "blob": "168a55f76b44d233c2c32407cc2b4efb8505e0aa",
+      "lines": 981
+    },
+    "pre": {
+      "url": "https://github.com/DifferentialRobotics/faster-lio/blob/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8/faster-lio/src/pointcloud_preprocess.cc",
+      "blob": "eaf8eb866da62ced73c36e94a0e0fa1197f5e6ed",
+      "lines": 278
+    },
+    "grav": {
+      "url": "https://github.com/DifferentialRobotics/faster-lio/blob/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8/faster-lio/include/imu_processing.hpp",
+      "blob": "8184a0dbe86957934f41e384b00789930bc0d93a",
+      "lines": 328
+    },
+    "ekfl": {
+      "url": "https://github.com/DifferentialRobotics/faster-lio/blob/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8/ekf_pose/launch/ekf_lidar.launch",
+      "blob": "83bfa21005a332b43bf909439f00ca34f8332fe1",
+      "lines": 36
+    },
+    "ekfc": {
+      "url": "https://github.com/DifferentialRobotics/faster-lio/blob/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8/ekf_pose/CMakeLists.txt",
+      "blob": "5cb56aea25eebad4eec7ec6c522392072575f346",
+      "lines": 34
+    },
+    "ekf": {
+      "url": "https://github.com/DifferentialRobotics/faster-lio/blob/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8/ekf_pose/src/ekf_node_vio_timesync_with_acc_pub.cpp",
+      "blob": "23a88a3ed751d133d604da2ca0f3b25ce1d4d0ce",
+      "lines": 1673
+    },
+    "driver": {
+      "url": "https://github.com/DifferentialRobotics/faster-lio/blob/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8/livox_ros_driver2/src/lddc.cpp",
+      "blob": "3d5123a53b59bfe7cb48ace63aab7fd616269be4",
+      "lines": 697
+    },
+    "sdk": {
+      "url": "https://github.com/DifferentialRobotics/faster-lio/blob/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8/livox_ros_driver2/CMakeLists.txt",
+      "blob": "acfdd71d898c9889fbe10f268d6125a653cab342",
+      "lines": 206
+    },
+    "lcm": {
+      "url": "https://github.com/DifferentialRobotics/faster-lio/blob/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8/faster-lio/CMakeLists.txt",
+      "blob": "51725ea426304d414c213facb5d8d6d420373195",
+      "lines": 33
+    },
+    "msgold": {
+      "url": "https://github.com/DifferentialRobotics/faster-lio/blob/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8/faster-lio/thirdparty/livox_ros_driver/msg/CustomMsg.msg",
+      "blob": "939392c235199658128661acf7e79836a0347ed5",
+      "lines": 8
+    },
+    "msgnew": {
+      "url": "https://github.com/DifferentialRobotics/faster-lio/blob/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8/livox_ros_driver2/msg/CustomMsg.msg",
+      "blob": "91f044b2828dc36c320fbb86cfeef40b5f466df7",
+      "lines": 8
+    },
+    "ptold": {
+      "url": "https://github.com/DifferentialRobotics/faster-lio/blob/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8/faster-lio/thirdparty/livox_ros_driver/msg/CustomPoint.msg",
+      "blob": "34719b2e259bb0b388728787883a674e6fa124c7",
+      "lines": 9
+    },
+    "ptnew": {
+      "url": "https://github.com/DifferentialRobotics/faster-lio/blob/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8/livox_ros_driver2/msg/CustomPoint.msg",
+      "blob": "34719b2e259bb0b388728787883a674e6fa124c7",
+      "lines": 9
+    }
+  }
+}

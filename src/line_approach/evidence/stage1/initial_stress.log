@@ -1,0 +1,7 @@
+case,frames,expected_lines,target_hits,target_abs_dz_gt_5cm,missing_lines,unmatched_candidates,bad_frames,max_target_abs_dz_m,max_target_abs_dy_m,max_target_abs_yaw_rad
+stacked,150,450,150,2,0,0,0,0.0593089,0.00443221,0.00118739
+stacked_5m,150,450,150,6,0,0,0,0.0621485,0.00583776,0.0011438
+one_sided,150,0,0,0,0,0,0,NA,NA,NA
+absent,150,0,0,0,0,0,0,NA,NA,NA
+dense_noise,150,450,148,1,12,12,14,0.0503252,0.00609249,0.0010952
+Test Failed.
