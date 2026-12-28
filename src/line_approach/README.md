@@ -1,0 +1,66 @@
+# 导线识别与相对定位 · line_approach
+
+在非带电模拟设施的离线数据上，从带弧垂的多线点云中提取候选导线，依据测绘先验选定目标。输出机器人顶部到目标导线的横向偏差、竖直间隙、航向偏差和世界坐标下的对应点。此包不启动 ROS 节点、不发布控制指令，也不判定飞行通道是否安全。
+
+[验证结果与限制](docs/report.md) · [接口核查](docs/interfaces.md) · [配置样例](config/fixture.yaml) · [原始测试输出](evidence/stage1/tests.log)
+
+## 在开发机复现
+
+依赖 C++17、CMake ≥ 3.10、Eigen3、OpenCV 4（core 与 imgproc）和 yaml-cpp。rosbag 模式还需要 ROS1 Noetic 的 catkin、rosbag、sensor_msgs、nav_msgs，生成测试包使用 Python 3 的 ROS 消息库。以下命令从本包目录运行。
+
+```bash
+source /opt/ros/noetic/setup.bash
+bash tools/verify.sh
+```
+
+脚本只在新的临时目录中构建本包，运行 CTest、合成评估、逐帧独立复算和双模式 rosbag 回放。首行和末行显示结果目录。完整逐帧 CSV 和测试包留在本机，仓库提供汇总和 8 帧回放示例。无需 roscore、飞控、相机或雷达。
+
+仅运行纯 C++ 核心和合成评估可用以下命令。
+
+```bash
+build=$(mktemp -d)
+cmake -S . -B "$build" -DCMAKE_BUILD_TYPE=Release -DLINE_WITH_ROSBAG=OFF
+cmake --build "$build" -j4
+(cd "$build" && ctest --output-on-failure)
+"$build/line_eval" --synthetic --csv "$build/frames.csv"
+"$build/line_eval" --synthetic --lidar-only --csv "$build/lidar.csv"
+```
+
+## 回放自己的数据
+
+先在独立的 catkin 工作空间构建，或直接复用验证脚本输出的工作空间。配置文件中的测绘点、机器人顶部、相机内外参都是合成示例，实际数据必须替换。CSV 路径应为新文件。
+
+```bash
+source /opt/ros/noetic/setup.bash
+work=$(mktemp -d)
+mkdir "$work/src"
+ln -s "$PWD" "$work/src/line_approach"
+(cd "$work" && catkin_make -DCMAKE_BUILD_TYPE=Release -j4)
+exe="$work/devel/lib/line_approach/line_eval"
+"$exe" --bag /path/to/recording.bag --config /path/to/calibrated.yaml \
+  --cloud /laserMapping/cloud_registered --odom /ekf/ekf_odom \
+  --image /camera/color/image_rect_color --csv "$work/observations.csv"
+```
+
+| 输入 | 约定 |
+| --- | --- |
+| `--cloud` | 默认 `/laserMapping/cloud_registered`，`sensor_msgs/PointCloud2`，浮点 XYZ，帧名 `world`。只有核实 IMU 和机体系旋转、平移均为单位变换后，才可给 `/laserMapping/cloud_registered_body` 加 `--imu-is-body`。不直接解码原始 Livox CustomMsg。 |
+| `--odom` | 默认 `/ekf/ekf_odom`，`nav_msgs/Odometry`，父帧 `world`。空子帧须由使用者确认代表机体，支持 `body`、`base_link` 及显式确认的 `imu`。 |
+| `--image` | 默认 `/camera/color/image_raw`。输入应已校正为针孔图像，BGR8 或 RGB8，分辨率与 YAML 一致。库不去畸变。若原图有畸变，请提供经校正的话题及对应内参。 |
+| 纯雷达基线 | 显式加 `--lidar-only`，或在 YAML 中设 `enable_vision: false`。启用视觉时，雷达测得的竖直间隙小于 2 m 才进行视觉核验，缺图或不一致时拒绝输出位置。 |
+
+程序按各话题的消息头时间戳取最近邻，默认最大偏差 50 ms。云时间须严格递增，里程计和图像时间不可倒退。无有效里程计时跳过该云并统计数量。未做运动补偿或 TF 自动推断。只有原始点云的旧录包需要先离线生成去畸变点云与位姿。无标注录包仅输出估计量和耗时，不能报告识别率。
+
+## 读懂输出
+
+- 局部世界系 Z 向上，机体为前、左、上。先验 `prior_world` 为目标跨段附近的粗测点，`prior_yaw` 是有方向的水平切线参考，单位 rad。没有先验时，几何相似的平行线无法仅靠局部观测确定身份。
+- `robot_top_body` 为机体原点至机器人最高参考点的三维向量。相机旋转按行存储，将光学坐标映射至机体坐标。附带配置假定上视且图像顶部朝机头。
+- 对沿先验方向定向的导线，`lateral_m` 左正右负。反转先验方向会反转横向符号。`gap_m` 是水平投影最近点与机器人顶部之间的竖直高度差。`yaw_error_rad` 为导线相对机头的航向误差，按 π 周期取最小差。沿线绝对位置无法由一条无标记的直线唯一确定。
+- 仅 `confirmed` 的 `foot_x/y/z`、`gap_m`、`lateral_m` 和 `yaw_error_rad` 有效。其余状态输出 NaN。`hits` 仅计候选连续观测，不能代替身份确认。长时间断流后重新累计，已确认目标在当前跨段内保留身份约束，换跨段需显式 `reset()` 或分段回放。
+- `tracking` 表示正在累计确认，`no_target` 表示无可信候选或 ROI 超限，`ambiguous` 表示候选歧义或身份跳变，`vision_missing` 表示视觉不可用，`inconsistent` 表示视线与雷达或历史观测冲突，`invalid` 表示位姿或时间无效。
+
+## English summary
+
+Offline C++17 wire extraction and relative localization for a de-energized test fixture. A surveyed span prior is required. The shared library has no ROS dependency. The optional Noetic reader processes registered XYZ clouds, odometry and rectified color frames without a ROS master. Only confirmed rows contain a pose. The synthetic benchmark does not establish field performance. This package has no flight-control outputs.
+
+本包按仓库 [GPL-3.0](../../LICENSE) 发布。代码与文档由 AI 辅助编写。
