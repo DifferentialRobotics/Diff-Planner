@@ -1,8 +1,12 @@
 # 导线识别与相对定位 · line_approach
 
-在非带电模拟设施的离线数据上，从带弧垂的多线点云中提取候选导线，依据测绘先验选定目标。输出机器人顶部到目标导线的横向偏差、竖直间隙、航向偏差和世界坐标下的对应点。此包不启动 ROS 节点、不发布控制指令，也不判定飞行通道是否安全。
+从机载雷达点云中找出不带电的目标导线，并算出机器人相对它的位置。单帧打到导线上的点很少，所以先累积最近几秒的点云，再拟合带弧垂的导线，最后按测绘先验选定目标。
 
-[验证结果与限制](docs/report.md) · [接口核查](docs/interfaces.md) · [配置样例](config/fixture.yaml) · [原始测试输出](evidence/stage1/tests.log)
+输出机器人顶部到目标导线的横向偏差、竖直间隙、航向偏差和世界坐标下的对应点。此包不启动 ROS 节点、不发布控制指令，也不判定飞行通道是否安全。
+
+接近实际的稀疏点云仿真中，1～4 m 识别率为 95.3%～98.6%，5 m 为 90.0%，未达到 95% 目标。尚未用真实录包验证。
+
+[验证结果与限制](docs/report.md) · [接口核查](docs/interfaces.md) · [配置样例](config/fixture.yaml) · [原始测试输出](evidence/stage1_sparse/tests.log)
 
 ## 在开发机复现
 
@@ -63,6 +67,6 @@ exe="$work/devel/lib/line_approach/line_eval"
 
 ## English summary
 
-Offline C++17 wire extraction and relative localization for a de-energized test fixture. A surveyed span prior is required. The shared library has no ROS dependency. The optional Noetic reader processes registered XYZ clouds, odometry and rectified color frames without a ROS master. Only confirmed rows contain a pose. The synthetic benchmark does not establish field performance. This package has no flight-control outputs.
+Offline C++17 wire extraction and relative localization for a de-energized test fixture. Sparse registered scans are accumulated over up to 5 s before fitting. A surveyed span prior is required. The shared library has no ROS dependency. The optional Noetic reader processes registered XYZ clouds, odometry and rectified color frames without a ROS master. Only confirmed rows contain a pose. On a sparse synthetic Mid-360 model, recall is 95.3-98.6 % at 1-4 m and 90.0 % at 5 m, below the 95 % target. This does not establish field performance. This package has no flight-control outputs.
 
 本包按仓库 [GPL-3.0](../../LICENSE) 发布。代码与文档由 AI 辅助编写。

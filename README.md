@@ -1,3 +1,52 @@
+# 无人机导线接近 · 基于 Diff-Planner
+
+让无人机自主飞到**不带电**导线的正下方并平稳悬停。本仓库是 [DifferentialRobotics/Diff-Planner](https://github.com/DifferentialRobotics/Diff-Planner) 的 fork：转场避障沿用 Diff-Planner，最后一段的找线与接近由独立的 [`line_approach`](src/line_approach/README.md) 包负责。
+
+> **目前只完成了离线找线，还不能用于实飞。** `line_approach` 不启动 ROS 节点，也不发送任何飞行指令。
+
+避障规划会把导线当作障碍物绕开，而这里需要贴近导线，所以最后一段单独实现：
+
+```text
+起飞 → 转场到待命点 → 找线 → 对正 → 上升 → 悬停 → 后退 → 返航 → 降落
+└── Diff-Planner ──┘   └────── line_approach ──────┘   └ Diff-Planner ┘
+```
+
+## 当前进度
+
+| 阶段 | 内容 | 状态 |
+| --- | --- | --- |
+| 0 | [Diff-Planner 接口核查](src/line_approach/docs/interfaces.md) | 已完成 |
+| 1 | 离线找线：雷达为主，近距离可用彩色图交叉检查 | 仿真 1～4 m 达标，5 m 未达标 |
+| 2 | 接近控制与闭环仿真 | 未开始 |
+| 3 | ROS1 在线节点与控制权交接 | 未开始 |
+| 4 | 全流程仿真 | 未开始 |
+| 5 | Jetson Orin Nano 上机与外场测试 | 未开始 |
+
+仿真按 Mid-360 的稀疏点云、15° 前倾安装和 18 mm 线径建模，目标是识别率不低于 95%：
+
+| 机器人顶部到导线 | 1 m | 2 m | 3 m | 4 m | 5 m |
+| --- | --- | --- | --- | --- | --- |
+| 识别率 | 98.6% | 97.4% | 96.2% | 95.3% | 90.0% |
+
+各档均未认错线。**这些都是合成数据，尚未用真实录包验证**，方法与限制见[评估报告](src/line_approach/docs/report.md)。
+
+## 快速开始
+
+在 Ubuntu 20.04 + ROS Noetic 下运行离线验证，不需要飞控、雷达或相机：
+
+```bash
+git clone -b feat/line-perception https://github.com/ykPuuu/Diff-Planner.git
+cd Diff-Planner/src/line_approach
+source /opt/ros/noetic/setup.bash
+bash tools/verify.sh
+```
+
+回放自己的录包见[模块说明](src/line_approach/README.md)。
+
+---
+
+以下为上游 Diff-Planner 的说明。
+
 <img src="images/nus_logo.png" alt="nus logo" align="right" height="80" />
 
 # Diff-Planner
