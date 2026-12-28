@@ -52,6 +52,26 @@ void run() {
   f.stamp += .31;
   check(next().hits == 1, "long dropout requires re-acquisition");
   next(); next();
+  {
+    const Cloud seen = f.points_world;
+    const auto miss = [&](int frames) {
+      f.points_world.clear();
+      bool silent = true;
+      for (int i = 0; i < frames; ++i) silent &= next().status == Status::no_target;
+      f.points_world = seen;
+      return silent;
+    };
+    check(miss(1) && next().status == Status::confirmed, "one failed fit keeps the confirmation");
+    check(miss(5) && next().hits == 1, "repeated failed fits need full confirmation");
+    next(); next();
+    miss(1);
+    f.points_world.clear();
+    line(f, 0.40, 4);
+    check(next().status != Status::confirmed, "a shifted wire cannot inherit the confirmation");
+    p.reset();
+    f = sample();
+    next(); next(); next();
+  }
   f.bgr = sample(.37).bgr;
   check(next().status == Status::inconsistent, "22 cm systematic camera offset");
   f.bgr = cv::Scalar(220,220,220);

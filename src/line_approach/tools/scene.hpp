@@ -14,7 +14,12 @@ struct Sensor {
   double wire_d = 0.018;   // m. Beam footprint is ignored, so returns are a lower estimate
   int rays = 6667;         // 200k points/s at 10 Hz, point_filter_num = 3
   bool target = true;      // false removes only the target wire
+  bool intruder = false;   // adds a wire 0.6 m beside the target, 0.5 m lower
 };
 Config survey(int seed, bool vision, const Sensor& sensor = {});
+// Vehicle placement relative to the target wire. Offsets as reported by the detector.
+struct View { double station, lateral, gap, yaw_error, roll, pitch; };
+View view_from(int seed, const Pose& world_from_body, const Vec& robot_top_body);
+Example render(int seed, int tick, const View& view, bool vision, const Sensor& sensor = {});
 Example make_scene(int seed, int tick, double gap, bool vision, const Sensor& sensor = {});
 }  // namespace line_approach

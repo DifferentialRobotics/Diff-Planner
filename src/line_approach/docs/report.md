@@ -12,7 +12,7 @@
 | 1 · 稀疏点云识别 | 1～4 m 通过，5 m 未通过 | [分档结果](../evidence/stage1_sparse/mid360.csv) · [测试](../evidence/stage1_sparse/tests.log) |
 | 1 · 理想点云识别 | 通过已列测试 | [独立编译](../evidence/stage1/standalone.log) · [Noetic 测试](../evidence/stage1/tests.log) · [独立复算](../evidence/stage1/independent.log) |
 | 1 · rosbag 读取 | 合成 ROS1 bag 通过，真实录包未验证 | [回放日志](../evidence/stage1/replay.log) · [逐帧输出](../evidence/stage1/replay.csv) |
-| 2 · 接近控制 | 未实现，未验证 | 本次仅计算观测量 |
+| 2 · 接近控制 | 仿真通过，未上机 | [接近控制报告](approach.md) |
 | 3 · 在线节点 | 未实现，未验证 | 仅构建了离线 catkin 包 |
 | 4 · 全流程仿真 | 未验证 | 未运行规划器或飞控 |
 | 5 · 板载与外场 | 未验证 | 尚无 Orin Nano 上的并行负载记录 |

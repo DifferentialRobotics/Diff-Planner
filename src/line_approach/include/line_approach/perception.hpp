@@ -18,6 +18,7 @@ struct Result {
   // Only populated for confirmed observations. Never a flight command.
   Vec foot_world = Vec::Constant(nan_value);
   double lateral = nan_value, gap = nan_value, yaw_error = nan_value;
+  bool corridor_clear = false;  // no other supported wire within corridor_radius
   int inliers = 0;
   double rms = nan_value;
 };
@@ -40,6 +41,7 @@ class Perception {
   ImageDetector image_detector_;
   double last_stamp_ = -1;
   int hits_ = 0;
+  double resume_until_ = -1;  // a confirmed wire refound before this keeps its confirmation
   bool anchored_ = false;
   Wire anchor_{};
   Wire track_{};

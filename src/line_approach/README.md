@@ -1,12 +1,14 @@
-# 导线识别与相对定位 · line_approach
+# 导线识别与接近控制 · line_approach
 
 从机载雷达点云中找出不带电的目标导线，并算出机器人相对它的位置。单帧打到导线上的点很少，所以先累积最近几秒的点云，再拟合带弧垂的导线，最后按测绘先验选定目标。
 
-输出机器人顶部到目标导线的横向偏差、竖直间隙、航向偏差和世界坐标下的对应点。此包不启动 ROS 节点、不发布控制指令，也不判定飞行通道是否安全。
+输出机器人顶部到目标导线的横向偏差、竖直间隙、航向偏差和世界坐标下的对应点。接近控制库据此生成对正、上升、悬停和后退的平滑设定点，目前只在仿真中运行。此包不启动 ROS 节点，也不向飞控发送指令。
 
 接近实际的稀疏点云仿真中，1～4 m 识别率为 95.3%～98.6%，5 m 为 90.0%，未达到 95% 目标。尚未用真实录包验证。
 
-[验证结果与限制](docs/report.md) · [接口核查](docs/interfaces.md) · [配置样例](config/fixture.yaml) · [原始测试输出](evidence/stage1_sparse/tests.log)
+闭环仿真中，21 种正常与故障场景各 20 个种子全部通过，接入真实找线代码的 6 种场景也全部通过。向上强阵风和较强湍流下仍会超标，见[接近控制报告](docs/approach.md)。
+
+[找线结果与限制](docs/report.md) · [接近控制报告](docs/approach.md) · [接口核查](docs/interfaces.md) · [配置样例](config/fixture.yaml) · [原始测试输出](evidence/stage1_sparse/tests.log)
 
 ## 在开发机复现
 
@@ -17,7 +19,7 @@ source /opt/ros/noetic/setup.bash
 bash tools/verify.sh
 ```
 
-脚本只在新的临时目录中构建本包，运行 CTest、合成评估、逐帧独立复算和双模式 rosbag 回放。首行和末行显示结果目录。完整逐帧 CSV 和测试包留在本机，仓库提供汇总和 8 帧回放示例。无需 roscore、飞控、相机或雷达。
+脚本只在新的临时目录中构建本包，运行 CTest、合成评估、逐帧独立复算、双模式 rosbag 回放和接近控制闭环仿真。首行和末行显示结果目录。完整逐帧 CSV 和测试包留在本机，仓库提供汇总和 8 帧回放示例。无需 roscore、飞控、相机或雷达。
 
 仅运行纯 C++ 核心和合成评估可用以下命令。
 
@@ -30,6 +32,8 @@ cmake --build "$build" -j4
 "$build/line_eval" --synthetic --lidar-only --csv "$build/lidar.csv"
 # 接近实际的稀疏点云、15° 前倾。5 m 档未达 95%，因此退出码为 2
 "$build/line_eval" --synthetic --mid360 --lidar-only --csv "$build/mid360.csv"
+# 接近控制闭环仿真。加 --perception 则接入真实找线代码
+"$build/approach_sim"
 ```
 
 ## 回放自己的数据
@@ -67,6 +71,6 @@ exe="$work/devel/lib/line_approach/line_eval"
 
 ## English summary
 
-Offline C++17 wire extraction and relative localization for a de-energized test fixture. Sparse registered scans are accumulated over up to 5 s before fitting. A surveyed span prior is required. The shared library has no ROS dependency. The optional Noetic reader processes registered XYZ clouds, odometry and rectified color frames without a ROS master. Only confirmed rows contain a pose. On a sparse synthetic Mid-360 model, recall is 95.3-98.6 % at 1-4 m and 90.0 % at 5 m, below the 95 % target. This does not establish field performance. This package has no flight-control outputs.
+Offline C++17 wire extraction, relative localization and approach control for a de-energized test fixture. Sparse registered scans are accumulated over up to 5 s before fitting. A surveyed span prior is required. The shared library has no ROS dependency. The optional Noetic reader processes registered XYZ clouds, odometry and rectified color frames without a ROS master. Only confirmed rows contain a pose. On a sparse synthetic Mid-360 model, recall is 95.3-98.6 % at 1-4 m and 90.0 % at 5 m, below the 95 % target. This does not establish field performance. The approach controller passes 21 simulated scenarios with 20 seeds each, and 6 scenarios with the real detector in the loop. It has not been connected to ROS, PX4 or a vehicle. Limits are listed in the [approach report](docs/approach.md).
 
 本包按仓库 [GPL-3.0](../../LICENSE) 发布。代码与文档由 AI 辅助编写。

@@ -46,6 +46,7 @@ struct Config {
   double vision_range = 2.0, vision_lateral_gate = 0.10, vision_yaw_gate = 0.10;
   double max_skew = 0.05, max_age = 0.30;
   int confirm_frames = 3;
+  double corridor_radius = 1.0;  // another wire this close sideways blocks the climb
 };
 
 struct Frame {

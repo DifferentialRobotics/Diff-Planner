@@ -16,7 +16,7 @@ cd "$work"
   echo 'catkin_make -DCMAKE_BUILD_TYPE=Release -j4'
   catkin_make -DCMAKE_BUILD_TYPE=Release -j4
 } 2>&1 | tee catkin.log
-(cd build && ctest -V --output-on-failure) 2>&1 | tee tests.log
+(cd build && ctest -V -j4 --output-on-failure) 2>&1 | tee tests.log
 exe=$work/devel/lib/line_approach/line_eval
 for mode in fusion lidar; do
   flags=()
@@ -48,4 +48,12 @@ python3 "$pkg/tests/check_metrics.py" "$work" 2>&1 | tee independent.log
   "$exe" --bag smoke.bag --config "$pkg/config/fixture.yaml" --csv baseline.csv --lidar-only --imu-is-body
   python3 "$pkg/tests/check_replay.py" replay.csv baseline.csv
 } 2>&1 | tee replay.log
+# Closed-loop approach. Traces cover the first five seeds of every scenario.
+sim=$work/devel/lib/line_approach/approach_sim
+{
+  "$sim" --csv approach-runs.csv --trace approach-trace.csv
+  echo '== real detector in the loop'
+  "$sim" --perception --csv approach-perception-runs.csv --trace approach-perception-trace.csv
+  python3 "$pkg/tests/check_approach.py" approach-trace.csv approach-perception-trace.csv
+} 2>&1 | tee approach.log
 echo "Reports in $work"

@@ -40,7 +40,7 @@ Perception::Perception(Config c, ImageDetector image_detector)
                    cfg_.inlier_m, cfg_.min_span, cfg_.max_skew, cfg_.max_age,
                    cfg_.vision_range, cfg_.vision_lateral_gate, cfg_.vision_yaw_gate,
                    cfg_.prior_lateral_gate, cfg_.prior_height_gate, cfg_.prior_yaw_gate,
-                   cfg_.ambiguity_margin, k.fx, k.fy}) {
+                   cfg_.ambiguity_margin, cfg_.corridor_radius, k.fx, k.fy}) {
     if (!std::isfinite(x) || x <= 0) throw std::invalid_argument("invalid scale or threshold");
   }
   if (!(cfg_.window_s >= 0 && cfg_.window_s <= 10) || cfg_.window_inliers < cfg_.min_inliers ||
@@ -59,6 +59,7 @@ Perception::Perception(Config c, ImageDetector image_detector)
 void Perception::reset() {
   last_stamp_ = -1;
   hits_ = 0;
+  resume_until_ = -1;
   anchored_ = false;
   have_image_track_ = false;
   scans_.clear();
@@ -117,6 +118,7 @@ Result Perception::update(const Frame& f) {
   const auto reject = [&](Status status) {
     out.status = status;
     hits_ = 0;
+    resume_until_ = -1;
     have_image_track_ = false;
     window_ = cfg_.window_s;
     return out;
@@ -163,7 +165,14 @@ Result Perception::update(const Frame& f) {
       runner = std::min(runner, cost);
     }
   }
-  if (!best) return reject(Status::no_target);
+  if (!best) {
+    // One failed fit is not evidence of a loss. Only the fit may fail: too few recent
+    // returns, a rival wire or an image conflict still require full confirmation.
+    const double resume = hits_ >= cfg_.confirm_frames ? f.stamp + cfg_.max_age : resume_until_;
+    reject(Status::no_target);
+    resume_until_ = resume;
+    return out;
+  }
   if (runner - score <= cfg_.ambiguity_margin) return reject(Status::ambiguous);
 
   const Wire& w = *best;
@@ -183,6 +192,9 @@ Result Perception::update(const Frame& f) {
     hits_ = 0;
     have_image_track_ = false;
   }
+  if (hits_ == 0 && anchored_ && f.stamp <= resume_until_ && same_span(track_))
+    hits_ = cfg_.confirm_frames;
+  resume_until_ = -1;
   track_ = w;
   if (hits_ < cfg_.confirm_frames) ++hits_;
   out.hits = hits_;
@@ -243,6 +255,10 @@ Result Perception::update(const Frame& f) {
   out.lateral = lateral;
   out.gap = gap;
   out.yaw_error = axis_delta(yaw, std::atan2(forward.y(), forward.x()));
+  out.corridor_clear = std::none_of(wires.begin(), wires.end(), [&](const Wire& other) {
+    return &other != &w &&
+           std::abs(left(w.yaw).dot(other.foot_world - w.foot_world)) < cfg_.corridor_radius;
+  });
   out.inliers = w.inliers;
   out.rms = w.rms;
   return out;

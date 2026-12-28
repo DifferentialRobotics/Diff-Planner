@@ -9,7 +9,7 @@ find_package(yaml-cpp REQUIRED)
 find_package(Threads REQUIRED)
 if(LINE_WITH_ROSBAG)
   find_package(catkin REQUIRED COMPONENTS rosbag nav_msgs sensor_msgs)
-  catkin_package(INCLUDE_DIRS include LIBRARIES line_perception
+  catkin_package(INCLUDE_DIRS include LIBRARIES line_perception line_approach_core
                  CATKIN_DEPENDS rosbag nav_msgs sensor_msgs DEPENDS OpenCV)
 endif()
 
@@ -19,6 +19,16 @@ target_compile_options(line_perception PRIVATE -Wall -Wextra -Wpedantic)
 target_include_directories(line_perception PUBLIC include ${OpenCV_INCLUDE_DIRS})
 target_link_libraries(line_perception PUBLIC Eigen3::Eigen ${OpenCV_LIBRARIES})
 
+add_library(line_approach_core src/approach.cpp)
+target_compile_features(line_approach_core PUBLIC cxx_std_17)
+target_compile_options(line_approach_core PRIVATE -Wall -Wextra -Wpedantic)
+target_include_directories(line_approach_core PUBLIC include)
+target_link_libraries(line_approach_core PUBLIC Eigen3::Eigen)
+
+add_executable(approach_sim tools/approach_sim.cpp tools/scene.cpp)
+target_compile_options(approach_sim PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(approach_sim PRIVATE line_approach_core line_perception Threads::Threads)
+
 add_executable(line_eval tools/eval.cpp tools/scene.cpp tools/config.cpp)
 target_compile_options(line_eval PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(line_eval PRIVATE line_perception yaml-cpp Threads::Threads)
@@ -27,7 +37,7 @@ if(LINE_WITH_ROSBAG)
   target_include_directories(line_eval SYSTEM PRIVATE ${catkin_INCLUDE_DIRS})
   target_link_libraries(line_eval PRIVATE ${catkin_LIBRARIES})
   target_compile_definitions(line_eval PRIVATE LINE_WITH_ROSBAG)
-  install(TARGETS line_perception line_eval
+  install(TARGETS line_perception line_approach_core line_eval approach_sim
     ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
     LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
     RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION})
@@ -51,4 +61,8 @@ if(LINE_BUILD_TESTS)
   target_include_directories(line_window PRIVATE tools)
   target_link_libraries(line_window PRIVATE line_perception Threads::Threads)
   add_test(NAME line_window COMMAND line_window)
+  add_executable(approach_checks tests/approach.cpp)
+  target_link_libraries(approach_checks PRIVATE line_approach_core)
+  add_test(NAME approach_checks COMMAND approach_checks)
+  add_test(NAME approach_sim COMMAND approach_sim)
 endif()

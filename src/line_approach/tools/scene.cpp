@@ -49,24 +49,40 @@ Config survey(int seed, bool vision, const Sensor& sensor) {
 }
 
 Example make_scene(int seed, int tick, double gap, bool vision, const Sensor& sensor) {
+  const double phase = seed + tick * 0.075;
+  return render(seed, tick, {0.45 * std::sin(phase), 0.31 * std::cos(phase), gap,
+                             0.22 * std::sin(phase + 0.4), 0.035 * std::cos(phase),
+                             0.024 * std::sin(phase)}, vision, sensor);
+}
+
+View view_from(int seed, const Pose& body, const Vec& robot_top_body) {
+  const Site s(seed);
+  const Vec top = body * robot_top_body;
+  const double x = s.axis().dot(top);
+  const Eigen::Matrix3d R = body.linear();
+  return {x, -s.normal().dot(top), 8 + s.curvature * x * x - top.z(),
+          std::remainder(s.yaw - std::atan2(R(1, 0), R(0, 0)), 2 * pi),
+          std::atan2(R(2, 1), R(2, 2)), std::asin(-R(2, 0))};
+}
+
+Example render(int seed, int tick, const View& view, bool vision, const Sensor& sensor) {
   const Site s(seed);
   const auto c = survey(seed, vision, sensor);
   Example ex;
   Frame& f = ex.frame;
   f.stamp = 1.0 + 0.1 * tick;
-  const double phase = seed + tick * 0.075;
-  const double station = 0.45 * std::sin(phase);
+  const double station = view.station, gap = view.gap;
   ex.gap = gap;
-  ex.lateral = 0.31 * std::cos(phase);
-  ex.yaw_error = 0.22 * std::sin(phase + 0.4);
+  ex.lateral = view.lateral;
+  ex.yaw_error = view.yaw_error;
   const auto wire = [&](double x, double y, double z) -> Vec {
     return Vec(0, 0, 8 + z + s.curvature * x * x) + s.axis() * x + s.normal() * y;
   };
   ex.foot = wire(station, 0, 0);
   const Vec top = ex.foot - ex.lateral * s.normal() - gap * Vec::UnitZ();
   f.world_from_body.linear() = (Eigen::AngleAxisd(s.yaw - ex.yaw_error, Vec::UnitZ()) *
-      Eigen::AngleAxisd(0.024 * std::sin(phase), Vec::UnitY()) *
-      Eigen::AngleAxisd(0.035 * std::cos(phase), Vec::UnitX())).toRotationMatrix();
+      Eigen::AngleAxisd(view.pitch, Vec::UnitY()) *
+      Eigen::AngleAxisd(view.roll, Vec::UnitX())).toRotationMatrix();
   f.world_from_body.translation() = top - f.world_from_body.linear() * c.robot_top_body;
   const Vec lidar = f.world_from_body * Vec(0.13, -0.02, 0.06);
   std::mt19937 rng(1237u * seed + 79u * tick + unsigned(gap * 1000));
@@ -87,9 +103,10 @@ Example make_scene(int seed, int tick, double gap, bool vision, const Sensor& se
       f.bgr.row(j).setTo(cv::Scalar(235, 200 + j / 20, 153 + j / 12));
   }
   // Curved target, lower parallel wire, track-side wire. All have the same appearance.
-  const std::pair<double,double> layout[] = {{0, 0}, {-1.2, -0.83}, {-2.15, -0.32}};
+  std::vector<std::pair<double,double>> layout{{0, 0}, {-1.2, -0.83}, {-2.15, -0.32}};
+  if (sensor.intruder) layout.push_back({0.6, -0.5});
   for (const auto& yz : layout) {
-    if (!sensor.target && &yz == layout) continue;
+    if (!sensor.target && &yz == layout.data()) continue;
     for (int i = 0; !sensor.mid360 && i < 320; ++i)
       observe(wire(station + 5.9 * u(rng), yz.first, yz.second));
     if (!vision) continue;
@@ -119,7 +136,7 @@ Example make_scene(int seed, int tick, double gap, bool vision, const Sensor& se
       const Vec d = mount * Vec(c_el * std::cos(az), c_el * std::sin(az), sz);
       double range = 40;
       for (const auto& yz : layout) {
-        if (!sensor.target && &yz == layout) continue;
+        if (!sensor.target && &yz == layout.data()) continue;
         double x = station;
         Approach hit{};
         for (int k = 0; k < 3; ++k) {  // Newton steps onto the sagging curve
