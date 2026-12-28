@@ -1,4 +1,4 @@
-# 无人机导线接近 · 基于 Diff-Planner
+# wire-approach-uav
 
 让无人机自主飞到**不带电**导线的正下方并平稳悬停。本仓库是 [DifferentialRobotics/Diff-Planner](https://github.com/DifferentialRobotics/Diff-Planner) 的 fork：转场避障沿用 Diff-Planner，最后一段的找线与接近由独立的 [`line_approach`](src/line_approach/README.md) 包负责。
 
@@ -35,8 +35,8 @@
 在 Ubuntu 20.04 + ROS Noetic 下运行离线验证，不需要飞控、雷达或相机：
 
 ```bash
-git clone https://github.com/ykPuuu/Diff-Planner.git
-cd Diff-Planner/src/line_approach
+git clone https://github.com/ykPuuu/Diff-Planner.git wire-approach-uav
+cd wire-approach-uav/src/line_approach
 source /opt/ros/noetic/setup.bash
 bash tools/verify.sh
 ```
