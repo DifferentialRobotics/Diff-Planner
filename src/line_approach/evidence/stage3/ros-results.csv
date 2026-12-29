@@ -1,0 +1,15 @@
+scenario,seed,vision,pass,failure,reason,phases,min_gap_m,min_cmd_gap_m,hover_lateral_m,hover_gap_m,jump_p_m,jump_v_mps,jump_yaw_rad,first_offset_m,takeover_react_s,longest_cmd_interval_s,longest_sighting_interval_s,max_latency_s,max_core_ms,unconfirmed
+approach_killed,11,0,1,,,search>align>ascend,2.13981,2.15406,0,0,0.00326714,0.00253886,0.000840373,0.00701105,nan,0.0224927,0.113877,0.0971566,23.8142,0
+clock_back,14,0,1,,line_lost,search>align>ascend>retreat>done>idle,2.17365,2.15629,0,0,0.00231808,0.0023055,0.000384423,0.00479509,nan,0.0391983,0.105632,0.0868623,15.7622,0
+cloud_stopped,9,0,1,,line_lost,search>align>ascend>hover>retreat>done>idle,0.993843,0.997757,0,0,0.00302526,0.0034378,0.0013129,0.00926364,nan,0.0668135,0.117264,0.11702,41.3312,0
+detector_killed,12,0,1,,line_lost,search>align>ascend>retreat>done>idle,2.13609,2.13924,0,0,0.00235378,0.00300526,0.00120735,0.00843802,nan,0.0254122,0.105317,0.0851441,15.3121,0
+far_planner,4,0,1,,finished,search>align>ascend>hover>retreat>done>idle,0.983963,0.991948,0.0149997,0.0210132,0.00329196,0.00327091,0.000971379,0.00364549,nan,0.0355073,0.139115,0.134335,59.6487,0
+live_planner,3,0,1,,finished,search>align>ascend>hover>retreat>done>idle,0.988808,0.994443,0.0122856,0.0145979,0.00310147,0.00320528,0.00168279,0.000194168,nan,0.0432463,0.219751,0.133662,62.1481,1
+nominal,1,0,1,,finished,search>align>ascend>hover>retreat>done>idle,0.980995,0.993341,0.012534,0.0227075,0.00345039,0.0030545,0.00126014,0.00773806,nan,0.0538252,0.129282,0.144798,59.9866,0
+nominal,2,1,1,,finished,search>align>ascend>hover>retreat>done>idle,0.987936,0.995448,0.0102621,0.0120638,0.00317061,0.00299834,0.00123356,0.00901392,nan,0.0394841,0.134245,0.133058,54.3523,0
+odometry_lost,10,0,1,,odometry,search>align>ascend>idle,2.15858,2.20344,0,0,0.00234397,0.00248033,0.000175879,0.00935607,nan,0.019951,0.108405,0.0892102,19.9075,0
+rc_lost,7,0,1,,abort,search>align>ascend>hover>retreat>done>idle,0.981989,0.997633,0,0,0.00327114,0.00302327,0.00155877,0.00796569,nan,0.026367,0.13525,0.126017,52.046,0
+refuse_start,13,0,1,,,,2.98236,3.00049,0,0,0.00225,0,0,0.000119781,0,0,0,0,0,0
+takeover_command,5,0,1,,takeover,search>align>ascend>idle,2.21357,2.23874,0,0,0.00292545,0.00330617,0.000407793,0.0100906,0.00121028,0.0290853,0.135332,0.131673,51.9961,0
+takeover_mode,6,0,1,,takeover,search>align>ascend>hover>idle,0.994666,0.998822,0,0,0.00354031,0.00308652,0.00118138,0.00528746,0,0.0307363,0.137048,0.151218,71.4048,0
+wire_lost,8,0,1,,line_lost,search>align>ascend>retreat>done>idle,2.14538,2.14159,0,0,0.00327465,0.00362174,0.000355355,0.00714983,nan,0.0257186,0.124752,0.118179,41.7573,0

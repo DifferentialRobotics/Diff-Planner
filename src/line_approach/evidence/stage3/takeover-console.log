@@ -1,0 +1,148 @@
+[INFO] [1798494135.561755944, 1014.975590278]: [ros_sim] /approach/start -> 1 1 searching
+[INFO] [1798494150.573663082, 1030.150202582]: [ros_sim] takeover_command PASS 
+[INFO] [1798494120.571908674]: [approach] ready
+[INFO] [1798494135.566168695, 1014.979202735]: [approach] idle -> search (none)
+[INFO] [1798494136.816426303, 1016.229453491]: [approach] search -> align (none)
+[INFO] [1798494140.189082469, 1019.609278684]: [approach] align -> ascend (none)
+[INFO] [1798494169.772585024, 1023.629616103]: [approach] ascend -> idle (takeover)
+[INFO] [1798494148.602548634, 1002.235164418]: PX4CTRL] Waiting for RC
+[INFO] [1798494125.003618783, 1004.422963760]: [PX4CTRL] RC received.
+[INFO] [1798494125.085089925, 1004.503984713]: [px4ctrl] Voltage=4.800, percentage=0.800
+[INFO] [1798494128.049825752, 1007.479764848]: [px4ctrl] MANUAL_CTRL(L1) --> AUTO_HOVER(L2)
+[INFO] [1798494129.515614173, 1008.946563202]: [px4ctrl] AUTO_HOVER(L2) --> CMD_CTRL(L3)
+[INFO] [1798494134.035970028, 1013.449148327]: [px4ctrl] From CMD_CTRL(L3) to AUTO_HOVER(L2)!
+[INFO] [1798494135.093035844, 1014.506041287]: [px4ctrl] Voltage=24.000, percentage=0.800
+[INFO] [1798494135.570343179, 1014.983807363]: [px4ctrl] AUTO_HOVER(L2) --> CMD_CTRL(L3)
+[INFO] [1798494169.766910702, 1023.623476393]: [px4ctrl] From CMD_CTRL(L3) to AUTO_HOVER(L2)!
+[INFO] [1798494145.050435454, 1024.602585260]: [px4ctrl] Voltage=24.000, percentage=0.800
+[INFO] [1798494145.108571749, 1024.660879639]: [px4ctrl] TRIGGER sent, allow user command.
+[INFO] [1798494146.610705865, 1026.162866611]: [px4ctrl] AUTO_HOVER(L2) --> CMD_CTRL(L3)
+[INFO] [1798494150.869196020, 1030.150202582]: [PX4Ctrl] exit...
+[INFO] [1798494120.574995250]: [command_mux] source: none
+[INFO] [1798494129.514336230, 1008.945353326]: [command_mux] source: planner
+[INFO] [1798494133.629251609, 1013.042045131]: [command_mux] source: none
+[INFO] [1798494135.567121643, 1014.980323445]: [command_mux] source: approach
+[INFO] [1798494169.765654140, 1023.622227635]: [command_mux] source: none
+[INFO] [1798494146.608815511, 1026.161432307]: [command_mux] source: planner
+[INFO] [1798494150.665925130, 1030.150202582]: [command_mux] source: none
+================================================================================REQUIRED process [ros_sim-5] has died!
+process has finished cleanly
+log file: /tmp/line-work/fin2/t/line-eval.DM7VRD/ros/takeover_command-5-false/log/81d80796-0307-11f2-af9c-7f814034941e/ros_sim-5*.log
+Initiating shutdown!
+================================================================================
+... logging to /tmp/line-work/fin2/t/line-eval.DM7VRD/ros/takeover_command-5-false/log/81d80796-0307-11f2-af9c-7f814034941e/roslaunch-HOST-5572.log
+Checking log directory for disk usage. This may take a while.
+Press Ctrl-C to interrupt
+Done checking log file disk usage. Usage is <1GB.
+
+started roslaunch server http://127.0.0.1:45509/
+
+SUMMARY
+========
+
+PARAMETERS
+ * /approach/approach/abort_lateral: 0.25
+ * /approach/approach/align_hold: 2.0
+ * /approach/approach/align_lateral: 0.05
+ * /approach/approach/align_timeout: 60.0
+ * /approach/approach/align_yaw: 0.0523598775598
+ * /approach/approach/fence_normal: [0.33980252829954...
+ * /approach/approach/fence_point: [-0.5097037924493...
+ * /approach/approach/final_climb: 0.035
+ * /approach/approach/final_zone: 1.0
+ * /approach/approach/gap_margin: 0.15
+ * /approach/approach/lost_far: 1.0
+ * /approach/approach/lost_near: 0.3
+ * /approach/approach/max_accel_xy: 0.2
+ * /approach/approach/max_accel_z: 0.22
+ * /approach/approach/max_age: 0.3
+ * /approach/approach/max_climb: 0.22
+ * /approach/approach/max_far: 0.5
+ * /approach/approach/max_near: 0.2
+ * /approach/approach/max_trim_xy: 0.2
+ * /approach/approach/max_trim_z: 0.12
+ * /approach/approach/max_yaw_accel: 0.5
+ * /approach/approach/max_yaw_rate: 0.3
+ * /approach/approach/min_gap: 0.6
+ * /approach/approach/search_timeout: 20.0
+ * /approach/approach/target_gap: 1.0
+ * /approach/approach/trim_rate: 0.3
+ * /approach/config: /tmp/line-work/fi...
+ * /line_detector/config: /tmp/line-work/fi...
+ * /line_detector/enable_vision: False
+ * /line_detector/imu_is_body: True
+ * /px4ctrl/auto_takeoff_land/enable: True
+ * /px4ctrl/auto_takeoff_land/enable_auto_arm: True
+ * /px4ctrl/auto_takeoff_land/no_RC: False
+ * /px4ctrl/auto_takeoff_land/takeoff_height: 0.8
+ * /px4ctrl/auto_takeoff_land/takeoff_land_speed: 0.2
+ * /px4ctrl/ctrl_freq_max: 200.0
+ * /px4ctrl/gain/KAngP: 20.0
+ * /px4ctrl/gain/KAngR: 20.0
+ * /px4ctrl/gain/KAngY: 4.0
+ * /px4ctrl/gain/Kp0: 4.0
+ * /px4ctrl/gain/Kp1: 4.0
+ * /px4ctrl/gain/Kp2: 4.0
+ * /px4ctrl/gain/Kv0: 3.5
+ * /px4ctrl/gain/Kv1: 3.5
+ * /px4ctrl/gain/Kv2: 3.5
+ * /px4ctrl/gain/Kvd0: 0.0
+ * /px4ctrl/gain/Kvd1: 0.0
+ * /px4ctrl/gain/Kvd2: 0.0
+ * /px4ctrl/gain/Kvi0: 0.0
+ * /px4ctrl/gain/Kvi1: 0.0
+ * /px4ctrl/gain/Kvi2: 0.0
+ * /px4ctrl/gra: 9.81
+ * /px4ctrl/low_voltage: 21.0
+ * /px4ctrl/mass: 1.0
+ * /px4ctrl/max_angle: 80
+ * /px4ctrl/max_manual_vel: 1.0
+ * /px4ctrl/msg_timeout/bat: 0.5
+ * /px4ctrl/msg_timeout/cmd: 0.5
+ * /px4ctrl/msg_timeout/imu: 0.5
+ * /px4ctrl/msg_timeout/odom: 0.5
+ * /px4ctrl/msg_timeout/rc: 0.5
+ * /px4ctrl/pose_solver: 0
+ * /px4ctrl/rc_reverse/pitch: True
+ * /px4ctrl/rc_reverse/roll: False
+ * /px4ctrl/rc_reverse/throttle: True
+ * /px4ctrl/rc_reverse/yaw: False
+ * /px4ctrl/rotor_drag/k_thrust_horz: 0.0
+ * /px4ctrl/rotor_drag/x: 0.0
+ * /px4ctrl/rotor_drag/y: 0.0
+ * /px4ctrl/rotor_drag/z: 0.0
+ * /px4ctrl/thrust_model/K1: 0.7583
+ * /px4ctrl/thrust_model/K2: 1.6942
+ * /px4ctrl/thrust_model/K3: 0.6786
+ * /px4ctrl/thrust_model/accurate_thrust_model: False
+ * /px4ctrl/thrust_model/hover_percentage: 0.45
+ * /px4ctrl/thrust_model/noisy_imu: False
+ * /px4ctrl/thrust_model/print_value: False
+ * /rosdistro: noetic
+ * /rosversion: 1.17.4
+ * /use_sim_time: True
+
+NODES
+  /
+    approach (line_approach/approach)
+    command_mux (line_approach/command_mux)
+    line_detector (line_approach/line_detector)
+    px4ctrl (px4ctrl/px4ctrl_node)
+    ros_sim (line_approach/ros_sim)
+
+ROS_MASTER_URI=http://127.0.0.1:11415
+
+setting /run_id to 81d80796-0307-11f2-af9c-7f814034941e
+process[px4ctrl-1]: started with pid [5686]
+process[line_detector-2]: started with pid [5687]
+process[approach-3]: started with pid [5689]
+process[command_mux-4]: started with pid [5691]
+process[ros_sim-5]: started with pid [5694]
+[ros_sim-5] killing on exit
+[command_mux-4] killing on exit
+[approach-3] killing on exit
+[line_detector-2] killing on exit
+[px4ctrl-1] killing on exit
+shutting down processing monitor...
+... shutting down processing monitor complete
+done

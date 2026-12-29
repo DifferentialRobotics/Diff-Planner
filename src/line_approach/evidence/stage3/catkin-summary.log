@@ -1,0 +1,25 @@
+PRETTY_NAME="Ubuntu 20.04.6 LTS"
+model name	: AMD Ryzen 7 8845H w/ Radeon 780M Graphics
+g++ (Ubuntu 9.4.0-1ubuntu1~20.04.2) 9.4.0
+4.2.0
+ROS_DISTRO=noetic
+catkin_make -DCMAKE_BUILD_TYPE=Release -j12
+-- The C compiler identification is GNU 9.4.0
+[100%] Built target line_eval
+[ 74%] Built target line_approach_core
+[ 76%] Built target encode_msgs
+[ 77%] Built target decode_msgs
+[ 82%] Built target approach_checks
+[ 82%] Built target switch_checks
+[ 83%] Built target line_perception
+[ 87%] Built target line_lidar_stress
+[ 90%] Built target line_identity
+[ 92%] Built target command_mux
+[ 95%] Built target line_checks
+[ 95%] Built target line_window
+[ 96%] Built target line_detector
+[ 96%] Built target px4ctrl_node
+[ 97%] Built target approach
+[ 97%] Built target approach_sim
+[ 98%] Built target ros_sim
+####

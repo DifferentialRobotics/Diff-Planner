@@ -1,0 +1,19 @@
+<launch>
+  <!-- Closed loop with the real px4ctrl node. No MAVROS, no hardware: ros_sim plays the vehicle,
+       the autopilot link, the RC link, the lidar and the planner. -->
+  <arg name="dir"/>
+  <arg name="scenario"/>
+  <arg name="seed" default="1"/>
+  <arg name="vision" default="false"/>
+  <!-- /clock comes from ros_sim, so a clock step on the test machine cannot disturb px4ctrl. -->
+  <param name="/use_sim_time" value="true"/>
+  <include file="$(find line_approach)/launch/px4ctrl_lio.launch"/>
+  <include file="$(find line_approach)/launch/approach.launch">
+    <arg name="config" value="$(arg dir)/detector.yaml"/>
+    <arg name="approach_config" value="$(arg dir)/approach.yaml"/>
+    <arg name="enable_vision" value="$(arg vision)"/>
+    <arg name="imu_is_body" value="true"/>
+  </include>
+  <node pkg="line_approach" type="ros_sim" name="ros_sim" output="screen" required="true"
+        args="run $(arg dir) $(arg scenario) $(arg seed) $(arg vision)"/>
+</launch>
