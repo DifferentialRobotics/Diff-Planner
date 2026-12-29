@@ -1,0 +1,34 @@
+full-601-false pass
+full-602-true pass
+full-603-false pass
+full-604-true pass
+full-605-false pass
+full-606-true pass
+full-607-false pass
+full-608-true FAIL sources none>planner>none>planner>none>approach>none>planner>none
+full-609-false pass
+full-610-true pass
+full-611-false pass
+full-612-true FAIL phases search>align>ascend; not ground to ground; home_m 7.7207; hover too short
+full-613-false pass
+full-614-true FAIL sources none>planner>none>planner>none>approach>none>planner>none
+full-615-false FAIL phases search>align>ascend>retreat; hover too short; handover_jump_m 0.0090
+full-616-true FAIL phases search>align>ascend>retreat; sources none>planner>none>approach>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none; not ground to ground; home_m 8.0216; hover too short; handover_jump_m 0.5089; first_offset_m 2.5359; first_yaw_rad 3.1278
+full-617-false FAIL phases search>align>ascend; sources none>planner>none>approach>none>approach>none>planner>none; not ground to ground; home_m 7.4437; hover too short
+full-618-true FAIL phases search; sources none>planner>none>approach>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none; not ground to ground; home_m 10.3438; min_gap_m -86.7667; fence_m -37.2311; hover too short; handover_jump_m 0.4627; first_offset_m 3.0607; first_yaw_rad 0.0709
+full-619-false FAIL phases search>align; sources none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none>approach>none>planner>none>planner>none>planner>none>planner>none>planner>none>planner>none; hover too short; handover_jump_m 0.0779; first_offset_m 0.8007
+full-620-true FAIL unreadable: incomplete command stream
+  transit_m            7.2743 ..  46.5091
+  home_m               0.0345 ..  10.3438
+  min_gap_m          -86.7667 ..   2.9686
+  fence_m            -37.2311 ..   1.5136
+  hover_lateral_m      0.0079 ..   0.0225
+  hover_gap_m          0.0107 ..   0.0223
+  climb_mps            0.0183 ..   0.2710
+  final_climb_mps      0.0000 ..   0.0988
+  command_accel        0.0000 ..   0.2703
+  handover_jump_m      0.0002 ..   0.5089
+  yaw_jump_rad         0.0000 ..   0.0014
+  first_offset_m       0.0055 ..   3.0607
+  first_yaw_rad        0.0011 ..   3.1278
+independent full-mission audit: 11/20 pass

@@ -22,6 +22,8 @@ double approach_speed(double d, double v_max, double a_max) {
 // One step towards a resting target. Velocity changes by at most a_max * dt.
 template <class V>
 void glide(V& p, V& v, V& a, const V& target, double v_max, double a_max, double dt) {
+  a.setZero();
+  if (!(dt > 0)) return;  // a = dv / dt below
   const V error = target - p;
   const double d = error.norm();
   V dv = (d > 1e-9 ? V(error / d * approach_speed(d, v_max, a_max)) : V(V::Zero())) - v;
@@ -227,7 +229,12 @@ ApproachOutput Approach::update(const ApproachInput& in) {
   if (line_)
     ceiling = line_->floor - cfg_.min_gap - cfg_.gap_margin - cfg_.robot_top_body.z();
   if (guided) {
-    trim_ += cfg_.trim_rate * dt * (sp_.p + top_offset(sp_.yaw) - trim_ - top);
+    const V3 offset = sp_.p + top_offset(sp_.yaw) - trim_ - top;
+    // At hover the horizontal tracking offset is dominated by disturbances.
+    // Follow a changing crosswind faster, without increasing the vertical gain.
+    const double xy_rate = phase_ == Phase::hover ? 4.0 * cfg_.trim_rate : cfg_.trim_rate;
+    trim_.head<2>() += std::min(1.0, xy_rate * dt) * offset.head<2>();
+    trim_.z() += cfg_.trim_rate * dt * offset.z();
     if (trim_.head<2>().norm() > cfg_.max_trim_xy)
       trim_.head<2>() *= cfg_.max_trim_xy / trim_.head<2>().norm();
     trim_.z() = std::clamp(trim_.z(), -cfg_.max_trim_z, cfg_.max_trim_z);
@@ -242,7 +249,7 @@ ApproachOutput Approach::update(const ApproachInput& in) {
     } else {
       target.z() = line_->point.z() - cfg_.target_gap - cfg_.robot_top_body.z() + trim_.z();
       // Slow to final_climb before the last metre begins, with room for estimate error and lag.
-      const double left = target.z() - sp_.p.z() - cfg_.final_zone - 0.12;
+      const double left = target.z() - sp_.p.z() - cfg_.final_zone - 0.18;
       climb = left > 0 ? std::min(cfg_.max_climb, std::sqrt(cfg_.final_climb * cfg_.final_climb +
                                                           cfg_.max_accel_z * left))
                        : cfg_.final_climb;

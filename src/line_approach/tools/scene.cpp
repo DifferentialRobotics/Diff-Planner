@@ -137,26 +137,38 @@ Example render(int seed, int tick, const View& view, bool vision, const Sensor& 
       double range = 40;
       for (const auto& yz : layout) {
         if (!sensor.target && &yz == layout.data()) continue;
-        double x = station;
+        double x = station, off = 0;
         Approach hit{};
         for (int k = 0; k < 3; ++k) {  // Newton steps onto the sagging curve
           const Vec tangent = (s.axis() + 2 * s.curvature * x * Vec::UnitZ()).normalized();
           hit = approach(lidar, d, wire(x, yz.first, yz.second), tangent);
-          x = std::clamp(x + hit.s * tangent.dot(s.axis()), -25.0, 25.0);
+          off = hit.s * tangent.dot(s.axis());
+          x = std::clamp(x + off, -25.0, 25.0);
         }
-        if (hit.t > 0.4 && hit.distance < sensor.wire_d / 2) range = std::min(range, hit.t);
+        // A ray almost along the wire may not converge. It then meets the extended tangent, metres
+        // below the real wire, which must not count as a return.
+        if (std::abs(off) < 0.5 && hit.t > 0.4 && hit.distance < sensor.wire_d / 2)
+          range = std::min(range, hit.t);
       }
       const auto post = approach(lidar, d, pole, Vec::UnitZ());
       if (post.t > 0.4 && post.distance < 0.15 && post.s < 9.5) range = std::min(range, post.t);
       const auto beam = approach(lidar, d, arm, s.normal());
       if (beam.t > 0.4 && beam.distance < 0.04 && std::abs(beam.s) < 2.5)
         range = std::min(range, beam.t);
+      for (const Post& q : sensor.posts) {
+        const auto hit = approach(lidar, d, q.base, Vec::UnitZ());
+        if (hit.t < 0.4 || hit.distance >= q.radius) continue;
+        const double front = hit.t - std::sqrt(q.radius * q.radius - hit.distance * hit.distance) /
+                                         std::hypot(d.x(), d.y());
+        const double z = (lidar + front * d - q.base).z();
+        if (front > 0.1 && z > 0 && z < q.height) range = std::min(range, front);
+      }
       if (range >= 40) continue;
       // 1.5 cm range noise and 0.15 deg angular noise.
       const Vec jitter(noise(rng), noise(rng), noise(rng));
       f.points_world.push_back(lidar + (range + 1.5 * noise(rng)) * d + 0.26 * range * jitter);
     }
-    for (int i = 0; i < 15; ++i)  // sporadic airborne returns
+    for (int i = 0; i < sensor.stray; ++i)  // sporadic airborne returns
       f.points_world.push_back(top + Vec(9 * u(rng), 9 * u(rng), 3 + 4 * u(rng)));
     // The detector only sees estimated odometry: 5 mm and 0.1 deg per-frame error.
     Pose error = Pose::Identity();

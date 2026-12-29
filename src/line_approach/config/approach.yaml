@@ -3,8 +3,8 @@
 target_gap: 1.0        # robot top to wire, m
 min_gap: 0.6
 gap_margin: 0.15       # commands stop and the vehicle retreats this far short of min_gap
-max_climb: 0.22        # m/s
-final_climb: 0.035
+max_climb: 0.18        # m/s
+final_climb: 0.02
 final_zone: 1.0
 max_far: 0.5           # horizontal, while aligning
 max_near: 0.2          # horizontal, while climbing and hovering

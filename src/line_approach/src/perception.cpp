@@ -165,18 +165,21 @@ Result Perception::update(const Frame& f) {
       runner = std::min(runner, cost);
     }
   }
-  if (!best) {
-    // One failed fit is not evidence of a loss. Only the fit may fail: too few recent
-    // returns, a rival wire or an image conflict still require full confirmation.
+  // A failed fit or a shortfall of returns gives no pose for this frame, but one such frame is not
+  // evidence of a loss: the shortfall test alone misfires in about 2 % of missions. If the same wire
+  // passes again within max_age it resumes. For a wire that is gone the shortfall only grows.
+  // A rival wire or an image conflict still requires full confirmation.
+  const auto miss = [&] {
     const double resume = hits_ >= cfg_.confirm_frames ? f.stamp + cfg_.max_age : resume_until_;
     reject(Status::no_target);
     resume_until_ = resume;
     return out;
-  }
+  };
+  if (!best) return miss();
   if (runner - score <= cfg_.ambiguity_margin) return reject(Status::ambiguous);
 
   const Wire& w = *best;
-  if (window && !still_visible(w)) return reject(Status::no_target);
+  if (window && !still_visible(w)) return miss();
   if (window)
     window_ = std::clamp((window_ + 0.1) * cfg_.window_inliers / w.inliers,
                          std::min(0.5, cfg_.window_s), cfg_.window_s);

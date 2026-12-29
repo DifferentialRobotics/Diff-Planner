@@ -57,7 +57,10 @@ std::optional<Setpoint> CommandSwitch::update(const SwitchInput& in) {
     if (ended && last_ && (in.planner->p - last_->p).norm() <= max_offset) {
       handover_.emplace(*last_, *in.planner);
       planner_gated_ = false;
-    } else if (!ended && in.position && (in.planner->p - *in.position).norm() <= max_offset) {
+    } else if (!ended && in.vehicle && (in.planner->p - in.vehicle->p).norm() <= max_offset) {
+      // px4ctrl was hovering here. traj_server restarts with its heading from before the approach.
+      handover_.emplace(*in.vehicle, *in.planner);
+      last_stamp_ = in.stamp;  // so the first setpoint is the vehicle pose itself
       planner_gated_ = false;
     }
   }

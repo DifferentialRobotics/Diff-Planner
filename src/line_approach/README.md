@@ -10,6 +10,10 @@
 
 [找线结果与限制](docs/report.md) · [接近控制报告](docs/approach.md) · [在线节点与切换](docs/nodes.md) · [接口核查](docs/interfaces.md) · [配置样例](config/fixture.yaml) · [原始测试输出](evidence/stage1_sparse/tests.log)
 
+## 全流程仿真进度
+
+阶段 4 尚未通过连续 20 次验收。实时串行测试的独立复核通过 11 次。后续同步版本在第一轮上升时人工停止。详见[测试报告和限制](docs/full_mission.md)。
+
 ## 在开发机复现
 
 依赖 C++17、CMake ≥ 3.10、Eigen3、OpenCV 4（core 与 imgproc）和 yaml-cpp。在线节点和 rosbag 模式还需要 ROS1 Noetic（含 `mavros_msgs`），以及本仓库的 `quadrotor_msgs`、`uav_utils` 和子模块 `px4ctrl`。以下命令从本包目录运行。
@@ -22,7 +26,17 @@ bash tools/verify.sh
 
 脚本只在新的临时目录中构建，运行 CTest、合成评估、逐帧独立复算、rosbag 离线与在线回放、接近控制闭环仿真，以及接入真实 `px4ctrl` 程序的 14 个 ROS 任务，全程约 10 分钟。首行和末行显示结果目录。完整逐帧 CSV 和测试包留在本机，仓库提供汇总和 8 帧回放示例。无需飞控、相机或雷达。ROS 任务使用脚本自建的本机 master，不要在机载电脑上运行。
 
-仅运行纯 C++ 核心和合成评估可用以下命令。
+### 单独运行全流程仿真
+
+在已加载 Noetic 环境的开发机运行。需要 PCL、`pcl_ros` 以及仓库内规划器和 `multipoint` 的依赖。建议在仅有回环网卡的独立网络环境中测试。请勿连接 MAVROS 或飞控。
+
+```bash
+bash tools/full_test.sh 601 20
+```
+
+脚本打印临时工作目录。每次任务保留 `trace.csv`、`commands.csv`、航点、配置和日志。核对 `ros/results.csv`、`ros/replay/online.log` 与 `audit.csv`，三者分别记录任务完成情况、在线回放及独立复算结果。更换种子起点可做另一组验收。少于 20 次、开启重新触发或调整杂点数量都只作为诊断。详见[全流程报告](docs/full_mission.md)。
+
+### 仅运行纯 C++ 核心和合成评估
 
 ```bash
 build=$(mktemp -d)

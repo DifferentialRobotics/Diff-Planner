@@ -22,11 +22,15 @@ struct Bench {
   SwitchInput in;
   std::optional<Setpoint> out, last;
   double jump = 0, yaw_jump = 0;
-  Bench() { in.position = V3(0, 0, 2); }
+  bool finite = true;
+  ~Bench() { check(finite, "every setpoint is finite"); }
+  Bench() { in.vehicle = at(0); }
   void step(int n = 1) {
     while (n--) {
       in.stamp += 0.01;
       out = sw.update(in);
+      if (out && !(out->p.allFinite() && out->v.allFinite() && out->a.allFinite() &&
+                   std::isfinite(out->yaw) && std::isfinite(out->yaw_rate))) finite = false;
       if (out && last) {
         jump = std::max(jump, (out->p - last->p).norm());
         yaw_jump = std::max(yaw_jump, std::abs(std::remainder(out->yaw - last->yaw, 2 * M_PI)));
@@ -72,13 +76,20 @@ int main() {
     b.in.planner = at(3);
     b.step(100);
     check(!b.out, "far planner is refused after an approach");
-    b.in.position.reset();
+    b.in.vehicle.reset();
     b.in.planner = at(0);
     b.step(5);
     check(!b.out, "no planner without odometry after an approach");
-    b.in.position = V3(0.4, 0, 2);
+    b.in.vehicle = at(0.4, 1.5);
     b.step();
     check(b.out && b.sw.source() == Source::planner, "planner near the vehicle is accepted");
+    check(b.out && (b.out->p - b.in.vehicle->p).norm() < 1e-3 && std::abs(b.out->yaw - 1.5) < 1e-3,
+          "the planner resumes from the vehicle pose, not from its own heading");
+    b.jump = b.yaw_jump = 0;
+    b.step(1000);
+    check(!b.sw.blending() && (b.out->p - b.in.planner->p).norm() < 2e-3 && std::abs(b.out->yaw) < 2e-3,
+          "the resumed planner is reached");
+    check(b.jump < 0.005 && b.yaw_jump < 0.01, "resuming after a pause is continuous");
   }
   {
     Bench b;

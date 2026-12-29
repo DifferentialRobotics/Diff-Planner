@@ -11,14 +11,15 @@ const char* name(Source source);
 struct SwitchInput {
   double stamp = 0;
   bool takeover = false;
-  std::optional<Eigen::Vector3d> position;    // vehicle, absent when odometry is stale
+  std::optional<Setpoint> vehicle;            // measured pose at rest, absent when odometry is stale
   std::optional<Setpoint> planner, approach;  // absent when stale
 };
 
 class CommandSwitch {
  public:
   // Until an approach has run, planner setpoints pass unchanged. An approach takes over
-  // smoothly. Afterwards the planner is accepted again only close to the vehicle.
+  // smoothly. Afterwards the planner is accepted again only close to the vehicle, and is
+  // blended in from the last approach setpoint or, after a pause, from the vehicle pose.
   std::optional<Setpoint> update(const SwitchInput& in);
   Source source() const { return source_; }
   bool blending() const { return handover_.has_value(); }

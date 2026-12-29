@@ -63,14 +63,14 @@ class Node {
     start_ = nh_.advertiseService("start", &Node::on_start, this);
     finish_ = nh_.advertiseService("finish", &Node::on_finish, this);
     abort_ = nh_.advertiseService("abort", &Node::on_abort, this);
-    timer_ = nh_.createSteadyTimer(ros::WallDuration(0.01), &Node::tick, this);
+    timer_ = control_time::every_tick(nh_, [this](const control_time::Event& event) { tick(event); });
     ROS_INFO("[approach] ready");
   }
 
  private:
   using Request = std_srvs::Trigger::Request;
   using Response = std_srvs::Trigger::Response;
-  static bool recent(const ros::SteadyTime& t, const ros::SteadyTime& now, double limit) {
+  static bool recent(const control_time::Time& t, const control_time::Time& now, double limit) {
     return !t.isZero() && (now - t).toSec() < limit;
   }
   static bool reply(Response& res, bool ok, const char* text) {
@@ -87,7 +87,7 @@ class Node {
       vehicle_.R = pose.linear();
       const auto& v = m.twist.twist.linear;  // world frame, as px4ctrl reads it
       vehicle_.v << v.x, v.y, v.z;
-      odom_time_ = ros::SteadyTime::now();
+      odom_time_ = control_time::Time::now();
     } catch (const std::exception& e) {
       ROS_ERROR_THROTTLE(1.0, "[approach] %s", e.what());
     }
@@ -95,22 +95,22 @@ class Node {
   void sighting(const LineSighting& m) {
     Sighting s;
     // Carry the measured age over to the steady clock that drives the controller.
-    s.stamp = ros::SteadyTime::now().toSec() - (ros::Time::now() - m.header.stamp).toSec();
+    s.stamp = control_time::Time::now().toSec() - (ros::Time::now() - m.header.stamp).toSec();
     s.confirmed = m.confirmed;
     s.inconsistent = m.inconsistent;
     s.corridor_clear = m.corridor_clear;
     s.foot << m.foot.x, m.foot.y, m.foot.z;
     s.yaw = m.yaw;
     pending_ = s;
-    sighting_time_ = ros::SteadyTime::now();
+    sighting_time_ = control_time::Time::now();
   }
   void sent(const PositionCommand& m) {
     sent_ = from_msg(m);
-    sent_time_ = ros::SteadyTime::now();
+    sent_time_ = control_time::Time::now();
   }
 
   bool on_start(Request&, Response& res) {
-    const auto now = ros::SteadyTime::now();
+    const auto now = control_time::Time::now();
     if (phase_ != Phase::idle) return reply(res, false, "already running");
     if (!recent(odom_time_, now, 0.2)) return reply(res, false, "no odometry");
     if (!pilot_.rc_ok(now)) return reply(res, false, "no RC link");
@@ -131,8 +131,8 @@ class Node {
     return reply(res, true, "retreating");
   }
 
-  void tick(const ros::SteadyTimerEvent&) {
-    const auto now = ros::SteadyTime::now();
+  void tick(const control_time::Event&) {
+    const auto now = control_time::Time::now();
     ApproachInput in;
     in.stamp = now.toSec();
     in.odometry_ok = recent(odom_time_, now, 0.2);
@@ -193,7 +193,7 @@ class Node {
   Vehicle vehicle_;
   Setpoint sent_;
   std::optional<Sighting> pending_;
-  ros::SteadyTime odom_time_, sighting_time_, sent_time_;
+  control_time::Time odom_time_, sighting_time_, sent_time_;
   Phase phase_ = Phase::idle;
   double started_ = 0, entered_ = 0;
   bool start_request_ = false, finish_request_ = false, abort_request_ = false;
@@ -201,7 +201,7 @@ class Node {
   ros::Publisher cmd_pub_, status_pub_, reset_pub_;
   ros::Subscriber odom_sub_, sighting_sub_, sent_sub_;
   ros::ServiceServer start_, finish_, abort_;
-  ros::SteadyTimer timer_;
+  control_time::Timer timer_;
 };
 }  // namespace
 

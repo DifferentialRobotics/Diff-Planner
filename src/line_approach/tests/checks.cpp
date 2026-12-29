@@ -177,6 +177,19 @@ void run() {
   check(steady, "dense accumulated returns stay confirmed");
   f.points_world.clear();
   check(next().status == Status::no_target, "accumulated history cannot hide a vanished wire");
+  bool gone = true;
+  for (int i = 0; i < 60; ++i) gone &= next().status != Status::confirmed;
+  check(gone, "a vanished wire never resumes from its history");
+  p = Perception(c);
+  f = sample();
+  Cloud wire;  // sparse, as from one Mid-360 scan. Losing a dense scan would be real evidence.
+  for (std::size_t i = 0; i < 12; ++i) wire.push_back(f.points_world[i * f.points_world.size() / 12]);
+  f.points_world = wire;
+  for (int i = 0; i < 40; ++i) next();
+  f.points_world.clear();
+  const bool withheld = next().status == Status::no_target;
+  f.points_world = wire;
+  check(withheld && next().status == Status::confirmed, "one frame short of returns keeps the confirmation");
   f.stamp += .1;
   f.image_stamp = f.stamp;
   f.world_from_body.translation().z() = nan_value;

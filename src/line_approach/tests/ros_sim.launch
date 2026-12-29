@@ -3,8 +3,11 @@
        the autopilot link, the RC link, the lidar and the planner. -->
   <arg name="dir"/>
   <arg name="scenario"/>
+  <arg name="step_us" default="0"/>
   <arg name="seed" default="1"/>
   <arg name="vision" default="false"/>
+  <!-- Full mission only: how often the operator may repeat a leg that the planner dropped. -->
+  <arg name="retriggers" default="$(optenv ROS_TEST_RETRIGGERS 0)"/>
   <!-- /clock comes from ros_sim, so a clock step on the test machine cannot disturb px4ctrl. -->
   <param name="/use_sim_time" value="true"/>
   <include file="$(find line_approach)/launch/px4ctrl_lio.launch"/>
@@ -12,8 +15,12 @@
     <arg name="config" value="$(arg dir)/detector.yaml"/>
     <arg name="approach_config" value="$(arg dir)/approach.yaml"/>
     <arg name="enable_vision" value="$(arg vision)"/>
+    <arg name="mission_test" value="$(eval int(arg('step_us')) > 0)"/>
     <arg name="imu_is_body" value="true"/>
   </include>
   <node pkg="line_approach" type="ros_sim" name="ros_sim" output="screen" required="true"
-        args="run $(arg dir) $(arg scenario) $(arg seed) $(arg vision)"/>
+        args="run $(arg dir) $(arg scenario) $(arg seed) $(arg vision)">
+    <param name="step_us" type="int" value="$(arg step_us)"/>
+    <param name="retriggers" value="$(arg retriggers)"/>
+  </node>
 </launch>

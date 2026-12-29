@@ -1,0 +1,5 @@
+frame 0: vision_missing online, tracking offline
+frame 1: vision_missing online, tracking offline
+frame 2: vision_missing online, confirmed offline
+frame 3: tracking online, confirmed offline
+frame 4: tracking online, confirmed offline

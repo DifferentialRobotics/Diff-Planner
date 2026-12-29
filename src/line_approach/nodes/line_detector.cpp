@@ -1,4 +1,5 @@
 // Registered cloud + odometry (+ rectified colour image) -> LineSighting.
+#include "control_time.hpp"
 #include "line_approach/perception.hpp"
 #include "line_approach/ros_convert.hpp"
 #include <line_approach/LineSighting.h>
@@ -42,7 +43,7 @@ class Detector {
     reset_sub_ = nh_.subscribe<std_msgs::Empty>("reset", 1,
         [this](const std_msgs::EmptyConstPtr&) { perception_.reset(); });
     cloud_sub_ = nh_.subscribe("cloud", 1, &Detector::cloud, this, hints);
-    timer_ = nh_.createSteadyTimer(ros::WallDuration(0.01), [this](const ros::SteadyTimerEvent&) { process(); });
+    timer_ = control_time::every_tick(nh_, [this](const control_time::Event&) { process(); });
   }
 
  private:
@@ -56,7 +57,7 @@ class Detector {
 
   void cloud(const sensor_msgs::PointCloud2ConstPtr& m) {
     pending_ = m;
-    arrived_ = ros::SteadyTime::now();
+    arrived_ = control_time::Time::now();
     process();
   }
 
@@ -66,7 +67,7 @@ class Detector {
     const auto& t = pending_->header.stamp;
     const bool paired = nearest<nav_msgs::Odometry>(odom_, t, cfg_.max_skew) &&
         (!cfg_.enable_vision || nearest<sensor_msgs::Image>(images_, t, cfg_.max_skew));
-    if (!paired && (ros::SteadyTime::now() - arrived_).toSec() < 0.06) return;
+    if (!paired && (control_time::Time::now() - arrived_).toSec() < 0.06) return;
     const auto cloud = pending_;
     pending_.reset();
     detect(cloud);
@@ -119,8 +120,8 @@ class Detector {
   std::deque<nav_msgs::OdometryConstPtr> odom_;
   std::deque<sensor_msgs::ImageConstPtr> images_;
   sensor_msgs::PointCloud2ConstPtr pending_;
-  ros::SteadyTime arrived_;
-  ros::SteadyTimer timer_;
+  control_time::Time arrived_;
+  control_time::Timer timer_;
   ros::Publisher pub_;
   ros::Subscriber odom_sub_, image_sub_, reset_sub_, cloud_sub_;
 };

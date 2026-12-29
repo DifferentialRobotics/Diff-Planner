@@ -37,7 +37,7 @@ struct ApproachConfig {
   double target_gap = 1.0, min_gap = 0.6;
   double gap_margin = 0.15;       // commands stop this much short of min_gap
   // Commanded. The vehicle limits are 0.3 and 0.1 m/s; the rest is tracking error and wind.
-  double max_climb = 0.22, final_climb = 0.035, final_zone = 1.0;
+  double max_climb = 0.18, final_climb = 0.02, final_zone = 1.0;
   double max_far = 0.5, max_near = 0.2;               // horizontal, align and ascend/hover
   double max_accel_xy = 0.20, max_accel_z = 0.22;     // combined below 0.3 m/s^2
   double max_yaw_rate = 0.3, max_yaw_accel = 0.5;

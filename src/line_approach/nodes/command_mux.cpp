@@ -20,21 +20,23 @@ class Mux {
     odom_sub_ = nh_.subscribe("odom", 10, &Mux::odom, this, hints);
     planner_sub_ = nh_.subscribe("planner", 50, &Mux::planner, this, hints);
     approach_sub_ = nh_.subscribe("approach", 50, &Mux::approach, this, hints);
-    timer_ = nh_.createSteadyTimer(ros::WallDuration(0.01), [this](const ros::SteadyTimerEvent&) { step(Source::none); });
+    timer_ = control_time::every_tick(nh_, [this](const control_time::Event&) { step(Source::none); });
     announce();
   }
 
  private:
-  static bool recent(const ros::SteadyTime& t, const ros::SteadyTime& now) {
+  static bool recent(const control_time::Time& t, const control_time::Time& now) {
     return !t.isZero() && (now - t).toSec() < 0.1;
   }
   void odom(const nav_msgs::Odometry& m) {
     const auto& p = m.pose.pose.position;
-    position_ << p.x, p.y, p.z;
-    odom_time_ = ros::SteadyTime::now();
+    const auto& q = m.pose.pose.orientation;
+    vehicle_.p << p.x, p.y, p.z;
+    vehicle_.yaw = std::atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z));
+    odom_time_ = control_time::Time::now();
   }
   void planner(const PositionCommand& m) {
-    const auto now = ros::SteadyTime::now();
+    const auto now = control_time::Time::now();
     auto next = from_msg(m);
     // traj_server fills yaw_dot with a heading, so derive the rate from successive headings.
     const double dt = (now - planner_time_).toSec();
@@ -47,17 +49,18 @@ class Mux {
   }
   void approach(const PositionCommand& m) {
     approach_ = from_msg(m);
-    approach_time_ = ros::SteadyTime::now();
+    approach_stamp_ = m.header.stamp;
+    approach_time_ = control_time::Time::now();
     step(Source::approach);
   }
 
   // Called for every message and at 100 Hz, so a takeover or a dead source is noticed at once.
   void step(Source event) {
-    const auto now = ros::SteadyTime::now();
+    const auto now = control_time::Time::now();
     SwitchInput in;
     in.stamp = now.toSec();
     in.takeover = pilot_.takeover(now);
-    if (recent(odom_time_, now)) in.position = position_;
+    if (recent(odom_time_, now)) in.vehicle = vehicle_;
     if (recent(planner_time_, now)) in.planner = planner_;
     if (recent(approach_time_, now)) in.approach = approach_;
     // Forward new setpoints of the source in charge. Otherwise act only when that source is lost.
@@ -69,7 +72,18 @@ class Mux {
     const auto out = switch_.update(in);
     if (out) {
       const bool verbatim = switch_.source() == Source::planner && !switch_.blending();
-      pub_.publish(verbatim ? planner_msg_ : to_msg(*out, ++id_));
+      if (verbatim) {
+        pub_.publish(planner_msg_);
+      } else {
+        auto message = to_msg(*out, ++id_);
+        // A queued pair can arrive in one spin. Keep each new reference's sample time,
+        // even during blending. The watchdog still uses the monotonic arrival time.
+        if (event == Source::planner && switch_.source() == Source::planner)
+          message.header.stamp = planner_msg_.header.stamp;
+        if (event == Source::approach && switch_.source() == Source::approach)
+          message.header.stamp = approach_stamp_;
+        pub_.publish(message);
+      }
     }
     announce();
   }
@@ -85,15 +99,15 @@ class Mux {
   ros::NodeHandle nh_;
   Pilot pilot_;
   CommandSwitch switch_;
-  Setpoint planner_, approach_;
+  Setpoint planner_, approach_, vehicle_;
   PositionCommand planner_msg_;
-  Eigen::Vector3d position_ = Eigen::Vector3d::Zero();
-  ros::SteadyTime planner_time_, approach_time_, odom_time_;
+  ros::Time approach_stamp_;
+  control_time::Time planner_time_, approach_time_, odom_time_;
   std::optional<Source> announced_;
   uint32_t id_ = 0;
   ros::Publisher pub_, source_pub_;
   ros::Subscriber odom_sub_, planner_sub_, approach_sub_;
-  ros::SteadyTimer timer_;
+  control_time::Timer timer_;
 };
 }  // namespace
 
