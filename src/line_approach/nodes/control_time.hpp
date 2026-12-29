@@ -1,5 +1,6 @@
 #pragma once
 
+#include "line_approach/timing.hpp"
 #include <ros/ros.h>
 #include <stdexcept>
 #ifdef LINE_MISSION_SIM
@@ -33,4 +34,13 @@ inline Timer every_tick(ros::NodeHandle& nh, const ros::SteadyTimerCallback& cb)
   return nh.createSteadyTimer(ros::WallDuration(0.01), cb);
 }
 #endif
+inline line_approach::timing::Now now() {
+  using line_approach::timing::Ns;
+#ifdef LINE_MISSION_SIM
+  const auto t = static_cast<Ns>(Time::now().toNSec());
+  return {t, t};
+#else
+  return {static_cast<Ns>(ros::Time::now().toNSec()), static_cast<Ns>(Time::now().toNSec())};
+#endif
+}
 }  // namespace control_time

@@ -93,7 +93,7 @@ void Approach::release() {
 }
 
 void Approach::observe(const Sighting& s, double now) {
-  if (!(s.stamp > sighting_stamp_) || !(std::abs(now - s.stamp) <= cfg_.max_age)) return;
+  if (!(s.stamp > sighting_stamp_) || !(s.stamp <= now && now - s.stamp <= cfg_.max_age)) return;
   sighting_stamp_ = s.stamp;
   inconsistent_ = s.inconsistent;
   if (!s.confirmed || !s.foot.allFinite() || !std::isfinite(s.yaw)) return;
@@ -155,6 +155,7 @@ ApproachOutput Approach::update(const ApproachInput& in) {
     sp_.a.setZero();
     line_.reset();
     trim_.setZero();
+    sighting_stamp_ = -1;
     sightings_ = blocked_ = 0;
     inconsistent_ = false;
     reason_ = Reason::none;
@@ -318,7 +319,8 @@ Setpoint Handover::step(const Setpoint& to, double dt) {
 }
 
 bool Handover::settled() const {
-  return offset_.p.norm() < 1e-3 && offset_.v.norm() < 2e-3 && std::abs(offset_.yaw) < 2e-3;
+  return offset_.p.norm() < 1e-3 && offset_.v.norm() < 2e-3 && std::abs(offset_.yaw) < 2e-3 &&
+         std::abs(offset_.yaw_rate) < 2e-3;
 }
 
 }  // namespace line_approach

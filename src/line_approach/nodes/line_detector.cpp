@@ -5,30 +5,12 @@
 #include <line_approach/LineSighting.h>
 #include <ros/ros.h>
 #include <std_msgs/Empty.h>
-#include <deque>
+#include <cmath>
 
 using namespace line_approach;
 
 namespace {
-// Nearest header time within max_skew, or null.
-template <class Msg>
-typename Msg::ConstPtr nearest(const std::deque<typename Msg::ConstPtr>& samples,
-                               const ros::Time& t, double max_skew) {
-  typename Msg::ConstPtr best;
-  double distance = max_skew;
-  for (const auto& s : samples) {
-    const double d = std::abs((s->header.stamp - t).toSec());
-    if (d <= distance) { distance = d; best = s; }
-  }
-  return best;
-}
-template <class Ptr>
-void keep(std::deque<Ptr>& samples, const Ptr& m, double seconds) {
-  if (!samples.empty() && m->header.stamp < samples.back()->header.stamp) samples.clear();
-  samples.push_back(m);
-  while ((m->header.stamp - samples.front()->header.stamp).toSec() > seconds) samples.pop_front();
-}
-
+using namespace timing;
 class Detector {
  public:
   explicit Detector(ros::NodeHandle nh) : nh_(nh), cfg_(config(nh)), perception_(cfg_) {
@@ -36,13 +18,13 @@ class Detector {
     pub_ = nh_.advertise<LineSighting>("sighting", 5);
     const auto hints = ros::TransportHints().tcpNoDelay();
     odom_sub_ = nh_.subscribe<nav_msgs::Odometry>("odom", 400,
-        [this](const nav_msgs::OdometryConstPtr& m) { keep(odom_, m, 1.0); process(); }, {}, hints);
+        [this](const nav_msgs::OdometryConstPtr& m) { receive(odom_, m); }, {}, hints);
     if (cfg_.enable_vision)
-      image_sub_ = nh_.subscribe<sensor_msgs::Image>("image", 2,
-          [this](const sensor_msgs::ImageConstPtr& m) { keep(images_, m, 0.5); process(); }, {}, hints);
+      image_sub_ = nh_.subscribe<sensor_msgs::Image>("image", 3,
+          [this](const sensor_msgs::ImageConstPtr& m) { receive(images_, m); }, {}, hints);
     reset_sub_ = nh_.subscribe<std_msgs::Empty>("reset", 1,
-        [this](const std_msgs::EmptyConstPtr&) { perception_.reset(); });
-    cloud_sub_ = nh_.subscribe("cloud", 1, &Detector::cloud, this, hints);
+        [this](const std_msgs::EmptyConstPtr&) { reset(); });
+    cloud_sub_ = nh_.subscribe("cloud", 3, &Detector::cloud, this, hints);
     timer_ = control_time::every_tick(nh_, [this](const control_time::Event&) { process(); });
   }
 
@@ -55,25 +37,58 @@ class Detector {
     return c;
   }
 
+  void reset() {
+    perception_.reset();
+    pending_ = {};
+    odom_.clear();
+    images_.clear();
+  }
+  Now clock() {
+    const auto now = control_time::now();
+    if (epoch_.changed(now)) reset();
+    return now;
+  }
+  template<class Ptr>
+  void receive(History<Ptr>& history, const Ptr& m) {
+    const auto now = clock();
+    const Ns stamp = m->header.stamp.toNSec();
+    if (stamp <= now.ros + max_age_) history.add(stamp, m);
+    if (pending_.front()) process();
+  }
   void cloud(const sensor_msgs::PointCloud2ConstPtr& m) {
-    pending_ = m;
-    arrived_ = control_time::Time::now();
+    const auto now = clock();
+    const Ns t = m->header.stamp.toNSec();
+    if (t <= now.ros + max_age_ && now.ros - t < max_age_)
+      pending_.push(t, now.control, m);
     process();
   }
 
-  // Odometry or an image of the same instant may arrive just after the cloud: wait briefly.
+  // Each cloud has a fixed deadline. Pass the chosen samples directly to detect().
   void process() {
-    if (!pending_) return;
-    const auto& t = pending_->header.stamp;
-    const bool paired = nearest<nav_msgs::Odometry>(odom_, t, cfg_.max_skew) &&
-        (!cfg_.enable_vision || nearest<sensor_msgs::Image>(images_, t, cfg_.max_skew));
-    if (!paired && (control_time::Time::now() - arrived_).toSec() < 0.06) return;
-    const auto cloud = pending_;
-    pending_.reset();
-    detect(cloud);
+    const auto now = clock();
+    while (const auto* item = pending_.front()) {
+      const Ns t = item->stamp;
+      const Ns waited = now.control - item->arrival;
+      const bool expired = waited >= decltype(pending_)::wait;
+      const bool ahead = t > now.ros + Stream::lead;
+      if (now.ros - t >= max_age_ || waited >= max_age_ || (expired && ahead)) {
+        pending_.pop();
+        continue;
+      }
+      // If the last sample precedes the cloud, a closer one may still arrive.
+      if (!expired && (ahead || !odom_.reached(t) || (cfg_.enable_vision && !images_.reached(t)))) return;
+      const auto odom = odom_.nearest(t, skew_);
+      const auto image = cfg_.enable_vision ? images_.nearest(t, skew_) : sensor_msgs::ImageConstPtr{};
+      if ((!odom || (cfg_.enable_vision && !image)) && !expired) return;
+      const auto cloud = item->value;
+      pending_.pop();
+      detect(cloud, odom, image);
+      return;  // give other subscribers a turn between expensive detections
+    }
   }
 
-  void detect(const sensor_msgs::PointCloud2ConstPtr& m) {
+  void detect(const sensor_msgs::PointCloud2ConstPtr& m, const nav_msgs::OdometryConstPtr& odom,
+              const sensor_msgs::ImageConstPtr& image) {
     const auto start = ros::SteadyTime::now();
     LineSighting out;
     out.header.stamp = m->header.stamp;
@@ -81,16 +96,15 @@ class Detector {
     out.status = "no_odometry";
     out.corridor_clear = false;
     try {
-      if (const auto odom = nearest<nav_msgs::Odometry>(odom_, m->header.stamp, cfg_.max_skew)) {
+      if (odom) {
         Frame frame;
         frame.stamp = m->header.stamp.toSec();
         frame.world_from_body = body_pose(*odom, imu_is_body_);
         unpack_cloud(*m, frame, imu_is_body_);
-        if (cfg_.enable_vision)
-          if (const auto image = nearest<sensor_msgs::Image>(images_, m->header.stamp, cfg_.max_skew)) {
-            frame.bgr = bgr_image(*image, cfg_.camera);
-            frame.image_stamp = image->header.stamp.toSec();
-          }
+        if (image) {
+          frame.bgr = bgr_image(*image, cfg_.camera);
+          frame.image_stamp = image->header.stamp.toSec();
+        }
         const auto r = perception_.update(frame);
         out.status = name(r.status);
         out.confirmed = r.status == Status::confirmed;
@@ -117,10 +131,11 @@ class Detector {
   Config cfg_;
   Perception perception_;
   bool imu_is_body_ = false;
-  std::deque<nav_msgs::OdometryConstPtr> odom_;
-  std::deque<sensor_msgs::ImageConstPtr> images_;
-  sensor_msgs::PointCloud2ConstPtr pending_;
-  control_time::Time arrived_;
+  const Ns skew_ = std::llround(cfg_.max_skew * 1e9), max_age_ = std::llround(cfg_.max_age * 1e9);
+  Epoch epoch_;
+  History<nav_msgs::OdometryConstPtr> odom_{1000 * ms, 400};
+  History<sensor_msgs::ImageConstPtr> images_{500 * ms, 20};
+  Pending<sensor_msgs::PointCloud2ConstPtr> pending_;
   control_time::Timer timer_;
   ros::Publisher pub_;
   ros::Subscriber odom_sub_, image_sub_, reset_sub_, cloud_sub_;

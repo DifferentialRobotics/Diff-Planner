@@ -65,7 +65,7 @@ void Perception::reset() {
   scans_.clear();
 }
 
-Cloud Perception::accumulate(const Frame& f, const Vec& top) {
+const Cloud& Perception::accumulate(const Frame& f, const Vec& top) {
   Scan scan{f.stamp, {}};
   const double reach = std::hypot(cfg_.roi_along, cfg_.roi_cross) + 1;
   for (const auto& p : f.points_world) {
@@ -75,11 +75,15 @@ Cloud Perception::accumulate(const Frame& f, const Vec& top) {
   }
   scans_.push_back(std::move(scan));
   while (scans_.front().stamp < f.stamp - cfg_.window_s) scans_.pop_front();
-  Cloud merged;
+  merged_.clear();
+  std::size_t size = 0;
+  for (const auto& s : scans_)
+    if (s.stamp >= f.stamp - window_) size += s.points.size();
+  if (size > merged_.capacity()) merged_.reserve(size + size / 4);
   for (const auto& s : scans_)
     if (s.stamp >= f.stamp - window_)
-      merged.insert(merged.end(), s.points.begin(), s.points.end());
-  return merged;
+      merged_.insert(merged_.end(), s.points.begin(), s.points.end());
+  return merged_;
 }
 
 // A window keeps fitting a wire that has already vanished. Compare the returns in
@@ -95,8 +99,10 @@ bool Perception::still_visible(const Wire& w) const {
     int n = 0;
     for (const auto& p : scan.points) {
       const Vec d = p - w.foot_world;
+      const double cross = side.dot(d);
+      if (std::abs(cross) > cfg_.inlier_m) continue;
       const double s = axis.dot(d);
-      n += std::hypot(side.dot(d), d.z() - s * (w.slope + w.sag * s)) <= cfg_.inlier_m;
+      n += std::hypot(cross, d.z() - s * (w.slope + w.sag * s)) <= cfg_.inlier_m;
     }
     counts.push_back(n);
     total += n;

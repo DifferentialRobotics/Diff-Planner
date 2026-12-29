@@ -18,18 +18,24 @@ sub = rospy.Subscriber("/line_detector/sighting", LineSighting, online.append, q
 deadline = time.monotonic() + 40
 while time.monotonic() < deadline and not sub.get_num_connections():
     time.sleep(0.05)
-# Not "rosbag play": it paces by the system clock, and a clock that steps makes it send a burst, of which
-# the detector rightly keeps only the newest cloud. Seen on a WSL machine whose clock steps by 25 s.
+# Pace on the monotonic clock. Never catch up by bursting after a host stall.
 with rosbag.Bag(bag) as recording:
     messages = list(recording.read_messages(topics=["/ekf/ekf_odom", "/laserMapping/cloud_registered_body",
                                                     "/camera/color/image_raw"]))
 clock = rospy.Publisher("/clock", Clock, queue_size=100)
-publishers = {topic: rospy.Publisher(topic, type(m), queue_size=100) for topic, m, _ in messages}
-while time.monotonic() < deadline and not all(p.get_num_connections() for p in publishers.values()):
+publishers = {}
+for topic, m, _ in messages:
+    if topic not in publishers:
+        publishers[topic] = rospy.Publisher(topic, type(m), queue_size=100)
+while time.monotonic() < deadline and not all(
+        p.get_num_connections() for p in [clock, *publishers.values()]):
     time.sleep(0.05)
-started, first = time.monotonic() + 1, messages[0][2]
+previous = messages[0][2]
+clock.publish(Clock(previous))
+time.sleep(1)
 for topic, m, at in messages:
-    time.sleep(max(0.0, started + (at - first).to_sec() - time.monotonic()))
+    time.sleep(max(0.0, (at - previous).to_sec()))
+    previous = at
     clock.publish(Clock(at))
     publishers[topic].publish(m)
 while time.monotonic() < deadline and len(online) < len(offline) and not rospy.is_shutdown():

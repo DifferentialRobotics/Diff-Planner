@@ -17,35 +17,60 @@ class Pilot {
     ctrl_sub_ = nh.subscribe("/px4ctrl/state", 10, &Pilot::ctrl, this, hints);
   }
 
-  bool rc_ok(const control_time::Time& now) const { return fresh(rc_time_, now); }
+  using Now = line_approach::timing::Now;
+  using Ns = line_approach::timing::Ns;
+  static constexpr Ns timeout = 500 * line_approach::timing::ms;
+  bool rc_ok(Now now) const { return rc_time_.fresh(now, timeout); }
 
-  // The pilot moved a switch, or px4ctrl or PX4 already left automatic control.
-  bool takeover(const control_time::Time& now) const {
-    return (!rc_time_.isZero() && !switches_) || !offboard_ ||
-           !fresh(ctrl_time_, now) ||
-           (ctrl_ != quadrotor_msgs::Px4ctrlState::CMD_CTRL &&
-            ctrl_ != quadrotor_msgs::Px4ctrlState::AUTO_HOVER);
+  // Preserve even a brief manual switch between two control ticks.
+  bool takeover(Now now) {
+    check_epoch(now);
+    const bool moved = moved_;
+    moved_ = false;
+    return moved || (rc_time_.stamp() && !switches_) || !offboard_ ||
+           !ctrl_time_.fresh(now, timeout) || !automatic();
   }
   bool following_commands() const { return ctrl_ == quadrotor_msgs::Px4ctrlState::CMD_CTRL; }
 
  private:
-  static bool fresh(const control_time::Time& t, const control_time::Time& now) {
-    return !t.isZero() && (now - t).toSec() < 0.5;
+  void check_epoch(Now now) {
+    if (!epoch_.changed(now)) return;
+    rc_time_ = ctrl_time_ = fcu_time_ = {};
+    switches_ = offboard_ = false;
+    moved_ = true;
+  }
+  bool automatic() const {
+    return following_commands() || ctrl_ == quadrotor_msgs::Px4ctrlState::AUTO_HOVER;
   }
   void rc(const mavros_msgs::RCIn& m) {
+    const auto now = control_time::now();
+    check_epoch(now);
     if (m.channels.size() < 6) return;
-    // px4ctrl: channel 5 enables automatic control, channel 6 enables commands (both > 0.75).
-    switches_ = m.channels[4] > 1750 && m.channels[5] > 1750;
-    rc_time_ = control_time::Time::now();
+    const bool enabled = m.channels[4] > 1750 && m.channels[5] > 1750;
+    // Even a second switch sample in one clock tick may take control away.
+    moved_ |= !enabled;
+    if (rc_time_.accept(m.header.stamp.toNSec(), now, timeout) || !enabled) switches_ = enabled;
   }
-  void fcu(const mavros_msgs::State& m) { offboard_ = m.connected && m.mode == "OFFBOARD"; }
+  void fcu(const mavros_msgs::State& m) {
+    const auto now = control_time::now();
+    check_epoch(now);
+    const bool enabled = m.connected && m.mode == "OFFBOARD";
+    moved_ |= !enabled;
+    if (fcu_time_.accept(m.header.stamp.toNSec(), now, 5 * timeout) || !enabled) offboard_ = enabled;
+  }
   void ctrl(const quadrotor_msgs::Px4ctrlState& m) {
+    const auto now = control_time::now();
+    check_epoch(now);
+    const bool enabled = m.state == quadrotor_msgs::Px4ctrlState::CMD_CTRL ||
+                         m.state == quadrotor_msgs::Px4ctrlState::AUTO_HOVER;
+    if (!ctrl_time_.accept(m.header.stamp.toNSec(), now, timeout) && enabled) return;
     ctrl_ = m.state;
-    ctrl_time_ = control_time::Time::now();
+    moved_ |= !automatic();
   }
 
   ros::Subscriber rc_sub_, fcu_sub_, ctrl_sub_;
-  control_time::Time rc_time_, ctrl_time_;
-  bool switches_ = false, offboard_ = false;
+  line_approach::timing::Epoch epoch_;
+  line_approach::timing::Stream rc_time_, ctrl_time_, fcu_time_;
+  bool moved_ = false, switches_ = false, offboard_ = false;
   int ctrl_ = 0;
 };
