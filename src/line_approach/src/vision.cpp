@@ -128,10 +128,13 @@ Vision detect_image(const Frame& frame, const Wire& lidar, const Config& cfg) {
   const int radius = static_cast<int>(std::clamp(0.06 / pixel_m, 12.0, 26.0));
   std::vector<int> grey(length);
   std::vector<Sample> samples;
+  samples.reserve(2 * (extent / stride + 1));
   int scans = 0;
   for (int r = stride / 2; r < extent; r += stride, ++scans) {
+    const auto* pixels = rows ? image.ptr(r) : image.ptr(0) + 3 * r;
+    const std::size_t pitch = rows ? 3 : image.step[0];
     for (int i = 0; i < length; ++i) {
-      const auto& bgr = rows ? image.at<cv::Vec3b>(r, i) : image.at<cv::Vec3b>(i, r);
+      const auto* bgr = pixels + pitch * i;
       grey[i] = (bgr[0] + 2 * bgr[1] + bgr[2]) / 4;
     }
     // Two-sided contrast rejects sky gradients and isolated step edges.

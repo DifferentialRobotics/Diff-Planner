@@ -18,10 +18,10 @@ class Detector {
     pub_ = nh_.advertise<LineSighting>("sighting", 5);
     const auto hints = ros::TransportHints().tcpNoDelay();
     odom_sub_ = nh_.subscribe<nav_msgs::Odometry>("odom", 400,
-        [this](const nav_msgs::OdometryConstPtr& m) { receive(odom_, m); }, {}, hints);
+        [this](const nav_msgs::OdometryConstPtr& m) { odom(m); }, {}, hints);
     if (cfg_.enable_vision)
       image_sub_ = nh_.subscribe<sensor_msgs::Image>("image", 3,
-          [this](const sensor_msgs::ImageConstPtr& m) { receive(images_, m); }, {}, hints);
+          [this](const sensor_msgs::ImageConstPtr& m) { image(m); }, {}, hints);
     reset_sub_ = nh_.subscribe<std_msgs::Empty>("reset", 1,
         [this](const std_msgs::EmptyConstPtr&) { reset(); });
     cloud_sub_ = nh_.subscribe("cloud", 3, &Detector::cloud, this, hints);
@@ -48,17 +48,25 @@ class Detector {
     if (epoch_.changed(now)) reset();
     return now;
   }
-  template<class Ptr>
-  void receive(History<Ptr>& history, const Ptr& m) {
+  void odom(const nav_msgs::OdometryConstPtr& m) {
     const auto now = clock();
     const Ns stamp = m->header.stamp.toNSec();
-    if (stamp <= now.ros + max_age_) history.add(stamp, m);
+    if (stamp <= now.ros + max_age_) odom_.add(stamp, m);
+    if (pending_.front()) process();
+  }
+  void image(const sensor_msgs::ImageConstPtr& m) {
+    const auto now = clock();
+    const Ns stamp = m->header.stamp.toNSec();
+    if (stamp <= now.ros + max_age_ && m->data.size() <= max_payload) {
+      images_.add(stamp, m);
+      images_.limit_bytes(2 * max_payload, [](const auto& im) { return im->data.size(); });
+    }
     if (pending_.front()) process();
   }
   void cloud(const sensor_msgs::PointCloud2ConstPtr& m) {
     const auto now = clock();
     const Ns t = m->header.stamp.toNSec();
-    if (t <= now.ros + max_age_ && now.ros - t < max_age_)
+    if (m->data.size() <= max_payload && t <= now.ros + max_age_ && now.ros - t < max_age_)
       pending_.push(t, now.control, m);
     process();
   }
@@ -95,14 +103,15 @@ class Detector {
     out.header.frame_id = "world";
     out.status = "no_odometry";
     out.corridor_clear = false;
+    Frame frame;
+    frame.points_world.swap(points_);
     try {
       if (odom) {
-        Frame frame;
         frame.stamp = m->header.stamp.toSec();
         frame.world_from_body = body_pose(*odom, imu_is_body_);
         unpack_cloud(*m, frame, imu_is_body_);
         if (image) {
-          frame.bgr = bgr_image(*image, cfg_.camera);
+          frame.bgr = read_bgr_view(*image, cfg_.camera);  // image lives through update()
           frame.image_stamp = image->header.stamp.toSec();
         }
         const auto r = perception_.update(frame);
@@ -123,6 +132,7 @@ class Detector {
       out.confirmed = false;
       ROS_ERROR_THROTTLE(1.0, "[line_detector] %s", e.what());
     }
+    frame.points_world.swap(points_);
     out.core_ms = (ros::SteadyTime::now() - start).toSec() * 1000;
     pub_.publish(out);
   }
@@ -130,7 +140,9 @@ class Detector {
   ros::NodeHandle nh_;
   Config cfg_;
   Perception perception_;
+  Cloud points_;
   bool imu_is_body_ = false;
+  static constexpr std::size_t max_payload = 64u * 1024 * 1024;  // same bound as bag input
   const Ns skew_ = std::llround(cfg_.max_skew * 1e9), max_age_ = std::llround(cfg_.max_age * 1e9);
   Epoch epoch_;
   History<nav_msgs::OdometryConstPtr> odom_{1000 * ms, 400};

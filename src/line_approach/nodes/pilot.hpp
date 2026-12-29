@@ -20,6 +20,7 @@ class Pilot {
   using Now = line_approach::timing::Now;
   using Ns = line_approach::timing::Ns;
   static constexpr Ns timeout = 500 * line_approach::timing::ms;
+  static constexpr Ns fcu_timeout = 5 * timeout;
   bool rc_ok(Now now) const { return rc_time_.fresh(now, timeout); }
 
   // Preserve even a brief manual switch between two control ticks.
@@ -28,7 +29,7 @@ class Pilot {
     const bool moved = moved_;
     moved_ = false;
     return moved || (rc_time_.stamp() && !switches_) || !offboard_ ||
-           !ctrl_time_.fresh(now, timeout) || !automatic();
+           !fcu_time_.fresh(now, fcu_timeout) || !ctrl_time_.fresh(now, timeout) || !automatic();
   }
   bool following_commands() const { return ctrl_ == quadrotor_msgs::Px4ctrlState::CMD_CTRL; }
 
@@ -56,7 +57,7 @@ class Pilot {
     check_epoch(now);
     const bool enabled = m.connected && m.mode == "OFFBOARD";
     moved_ |= !enabled;
-    if (fcu_time_.accept(m.header.stamp.toNSec(), now, 5 * timeout) || !enabled) offboard_ = enabled;
+    if (fcu_time_.accept(m.header.stamp.toNSec(), now, fcu_timeout) || !enabled) offboard_ = enabled;
   }
   void ctrl(const quadrotor_msgs::Px4ctrlState& m) {
     const auto now = control_time::now();

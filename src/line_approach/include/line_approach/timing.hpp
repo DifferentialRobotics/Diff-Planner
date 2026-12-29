@@ -65,6 +65,19 @@ class History {
     }
     while (data_.size() > capacity_ || data_.front().stamp < stamp - span_) data_.pop_front();
   }
+  // For variable-size payloads (images), also constrain the retained bytes.
+  // Called only on insertion, never on lookup. Keep a contiguous newest suffix.
+  template<class Size>
+  void limit_bytes(std::size_t budget, Size bytes) {
+    for (std::size_t i = data_.size(); i > 0; --i) {
+      const auto n = bytes(data_[i-1].value);
+      if (n > budget) {
+        for (std::size_t j = 0; j < i; ++j) data_.pop_front();
+        return;
+      }
+      budget -= n;
+    }
+  }
   bool reached(Ns t) const { return !data_.empty() && data_.back().stamp >= t; }
   Ptr nearest(Ns t, Ns skew) const {
     if (data_.empty()) return {};

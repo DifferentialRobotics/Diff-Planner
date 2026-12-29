@@ -103,7 +103,8 @@ std::optional<Setpoint> CommandRouter::handle(timing::Now now, bool manual,
   constexpr Ns timeout = 100 * timing::ms;
   // Expire BEFORE overwriting any timestamp, even when a callback beats the watchdog.
   if ((active_ && (manual || !approach_.fresh(now, timeout))) ||
-      (source() == Source::planner && !planner_.fresh(now, timeout))) revoke();
+      (source() == Source::planner &&
+       (!planner_.fresh(now, timeout) || (manual && sw_.blending())))) revoke();
   if (event == Source::none) return {};
   if (!target.p.allFinite() || !target.v.allFinite() || !target.a.allFinite() ||
       !std::isfinite(target.yaw) || !std::isfinite(target.yaw_rate)) return {};

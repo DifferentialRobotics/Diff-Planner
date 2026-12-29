@@ -52,6 +52,7 @@ void unpack_cloud(const Points& cloud, Frame& frame, bool imu_is_body) {
   if (count > 1000000 || uint64_t(cloud.width) * cloud.point_step > cloud.row_step ||
       uint64_t(cloud.row_step) * cloud.height != cloud.data.size())
     throw std::runtime_error("Invalid PointCloud2 dimensions or too many points");
+  frame.points_world.clear();  // reuse capacity, never append a previous frame
   if (!count) return;
 
   std::array<const Field*, 3> xyz{};
@@ -70,6 +71,24 @@ void unpack_cloud(const Points& cloud, Frame& frame, bool imu_is_body) {
   const bool host_big = *reinterpret_cast<const uint8_t*>(&one) == 0;
   const bool swap = host_big != bool(cloud.is_bigendian);
   frame.points_world.reserve(count);
+  // Common PointCloud2 layout. One fixed-size memcpy, including for unaligned rows.
+  const bool packed = !swap && xyz[0]->datatype == Field::FLOAT32 &&
+      xyz[1]->datatype == Field::FLOAT32 && xyz[2]->datatype == Field::FLOAT32 &&
+      xyz[1]->offset == xyz[0]->offset + 4 && xyz[2]->offset == xyz[0]->offset + 8;
+  if (packed) {
+    for (size_t row = 0; row < cloud.height; ++row) {
+      const auto* start = cloud.data.data() + row * cloud.row_step + xyz[0]->offset;
+      for (size_t col = 0; col < cloud.width; ++col) {
+        float raw[3];
+        std::memcpy(raw, start + col * cloud.point_step, sizeof(raw));
+        Vec p(raw[0], raw[1], raw[2]);
+        if (!p.allFinite()) continue;
+        if (local) p = frame.world_from_body * p;
+        frame.points_world.push_back(p);
+      }
+    }
+    return;
+  }
   for (size_t row = 0; row < cloud.height; ++row) {
     const auto* start = cloud.data.data() + row * cloud.row_step;
     for (size_t col = 0; col < cloud.width; ++col) {
@@ -86,17 +105,25 @@ void unpack_cloud(const Points& cloud, Frame& frame, bool imu_is_body) {
   }
 }
 
-cv::Mat bgr_image(const Image& image, const Camera& camera) {
+cv::Mat read_bgr_view(const Image& image, const Camera& camera) {
   if ((image.encoding != "bgr8" && image.encoding != "rgb8") ||
       camera.width <= 0 || camera.height <= 0 || image.width != unsigned(camera.width) ||
       image.height != unsigned(camera.height) || image.step < uint64_t(image.width) * 3 ||
       image.data.size() != uint64_t(image.height) * image.step)
     throw std::runtime_error("Expected calibrated-size bgr8 or rgb8 image");
-  cv::Mat bgr(camera.height, camera.width, CV_8UC3);
-  for (size_t row = 0; row < image.height; ++row)
-    std::memcpy(bgr.ptr(row), image.data.data() + row * image.step, image.width * 3);
-  if (image.encoding == "rgb8") cv::cvtColor(bgr, bgr, cv::COLOR_RGB2BGR);
-  return bgr;
+  // OpenCV's external buffer constructor lacks a const overload. Only read
+  // this view while the caller holds the message, including any row padding.
+  cv::Mat src(camera.height, camera.width, CV_8UC3,
+              const_cast<uint8_t*>(image.data.data()), image.step);
+  if (image.encoding == "bgr8") return src;
+  cv::Mat converted;
+  cv::cvtColor(src, converted, cv::COLOR_RGB2BGR);
+  return converted;
+}
+
+cv::Mat bgr_image(const Image& image, const Camera& camera) {
+  auto bgr = read_bgr_view(image, camera);
+  return image.encoding == "bgr8" ? bgr.clone() : bgr;
 }
 
 }  // namespace line_approach

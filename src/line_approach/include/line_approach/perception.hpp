@@ -33,7 +33,9 @@ class Perception {
  private:
   struct Scan { double stamp; Cloud points; };
   Cloud merged_;
-  const Cloud& accumulate(const Frame& frame, const Vec& top);
+  static constexpr std::size_t max_scans = 512, max_history_points = 1000000;
+  std::size_t history_points_ = 0;
+  bool accumulate(const Frame& frame, const Vec& top);
   bool still_visible(const Wire& wire) const;
 
   std::deque<Scan> scans_;  // registered returns near the vehicle, oldest first

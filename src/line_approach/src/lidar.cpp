@@ -29,35 +29,50 @@ std::vector<Strip> vote(Points pts, const Config& cfg) {
   const int ny = 2 + int(2 * bound / dy);
   const int nz = 2 + int(cfg.roi_above / height_bin);
   const int steps = std::clamp(int(std::ceil(4 * limit * cfg.roi_along / dy)), 1, 128);
-  const auto cell = [&](const Point& p) { return int((p.x + cfg.roi_along) / dy); };
+  // x cells, height bins and side are independent of the candidate slope.
+  // Reject geometries whose x grid cannot be indexed safely.
+  if (!(2 * cfg.roi_along / dy < 2147483647.0)) return {};
   std::sort(pts.begin(), pts.end(), [](const Point& a, const Point& b) { return a.x < b.x; });
+  struct VotePoint { double x, y; int cell, height; };
+  std::vector<VotePoint> samples;
+  samples.reserve(pts.size());
+  int low = nz, high = 0;
+  for (const auto& p : pts) {
+    const int k = int(p.z / height_bin);
+    low = std::min(low, k);
+    high = std::max(high, k);
+    samples.push_back({p.x, p.y, int((p.x + cfg.roi_along) / dy), k});
+  }
+  // One empty border above and below is enough for all 2x2 sums.
+  const int stride = high - low + 2;
   struct Bin { int left = 0, right = 0, last = -1, same = 0; };
-  std::vector<Bin> grid(ny * nz);
+  std::vector<Bin> grid(ny * stride);
   std::vector<Strip> peaks;
   const auto more_votes = [](const Strip& a, const Strip& b) { return a.votes > b.votes; };
   for (int i = 0; i <= steps; ++i) {
     const double m = limit * (2.0 * i / steps - 1);
     std::fill(grid.begin(), grid.end(), Bin{});
-    for (const auto& p : pts) {
+    int first_col = ny, last_col = 0;
+    for (const auto& p : samples) {
       const int j = std::clamp(int((p.y - m * p.x + bound) / dy), 0, ny - 2);
-      const int k = int(p.z / height_bin);
-      auto& bin = grid[j * nz + k];
-      if (bin.last != cell(p)) {
-        bin.last = cell(p);
+      first_col = std::min(first_col, j);
+      last_col = std::max(last_col, j);
+      auto& bin = grid[j * stride + p.height - low];
+      if (bin.last != p.cell) {
+        bin.last = p.cell;
         bin.same = 0;
       }
       if (++bin.same > cell_cap) continue;
       ++(p.x < 0 ? bin.left : bin.right);
     }
     const auto first = peaks.size();
-    for (int j = 1; j < ny; ++j) {
-      for (int k = 1; k < nz; ++k) {
-        int left = 0, right = 0;
-        for (int d : {0, 1, nz, nz + 1}) {
-          const auto& bin = grid[j * nz + k - d];
-          left += bin.left;
-          right += bin.right;
-        }
+    for (int j = std::max(1, first_col); j <= last_col + 1; ++j) {
+      for (int k = std::max(1, low); k <= high + 1; ++k) {
+        const auto* b = &grid[j * stride + k - low];
+        const int left = b[0].left + b[-stride].left +
+                         (k > low ? b[-1].left + b[-stride-1].left : 0);
+        const int right = b[0].right + b[-stride].right +
+                          (k > low ? b[-1].right + b[-stride-1].right : 0);
         if (std::min(left, right) < 3 || left + right < cfg.min_inliers) continue;
         peaks.push_back({m, j * dy - bound, k * height_bin,
                          4 * std::min(left, right) + left + right});
@@ -97,17 +112,24 @@ struct Model {
 // have many returns at the same x, so those cannot support each other.
 Points supported(Points pts, double slope, double radius) {
   std::sort(pts.begin(), pts.end(), [](Point a, Point b) { return a.x < b.x; });
+  std::size_t first = 0, after = 0;
+  // Use a separate output: points already tested are still neighbours.
   Points keep;
   keep.reserve(pts.size());
-  std::size_t first = 0;
   for (const auto& p : pts) {
     while (p.x - pts[first].x > 0.85) ++first;
+    // Skip a whole dense transverse cluster at once. Both cursors move only forward.
+    while (after < pts.size() && pts[after].x - p.x < 0.07) ++after;
     int count = 0;
     for (std::size_t i = first; i < pts.size(); ++i) {
       const auto& o = pts[i];
       const double dx = o.x - p.x;
       if (dx > 0.85) break;
-      if (std::abs(dx) < 0.07 || std::abs(o.y - p.y - slope * dx) > 1.4 * radius ||
+      if (std::abs(dx) < 0.07) {
+        i = after - 1;  // next iteration starts at the first possible right neighbour
+        continue;
+      }
+      if (std::abs(o.y - p.y - slope * dx) > 1.4 * radius ||
           std::abs(o.z - p.z) > radius + 0.23 * std::abs(dx)) continue;
       if (++count == 2) {
         keep.push_back(p);
@@ -124,15 +146,23 @@ Points supported(Points pts, double slope, double radius) {
 // a dense crossarm fills few cells, so it cannot outvote a sparse wire spanning many.
 bool consensus(const Points& pts, const Config& cfg, Model& model) {
   const double width = 2.5 * cfg.inlier_m;
-  std::vector<Points> cells(1 + std::size_t(2 * cfg.roi_along / width));
-  for (const auto& p : pts)
-    cells[std::min(cells.size() - 1, std::size_t((p.x + cfg.roi_along) / width))].push_back(p);
-  cells.erase(std::remove_if(cells.begin(), cells.end(),
-                             [](const Points& c) { return c.empty(); }), cells.end());
+  // supported() sorts by x and removal preserves order. Store index ranges
+  // instead of allocating and copying a vector for every occupied cell.
+  struct Range { std::size_t first, end; };
+  std::vector<Range> cells;
+  cells.reserve(pts.size());
+  const double last = std::floor(2 * cfg.roi_along / width);
+  double previous = -1;
+  for (std::size_t i = 0; i < pts.size(); ++i) {
+    const double cell = std::min(last, std::floor((pts[i].x + cfg.roi_along) / width));
+    if (cell != previous) cells.push_back({i, i});
+    cells.back().end = i + 1;
+    previous = cell;
+  }
   std::mt19937 rng(712381);
   const auto draw = [&]() -> Point {
     const auto& c = cells[rng() % cells.size()];
-    return c[rng() % c.size()];
+    return pts[c.first + rng() % (c.end - c.first)];
   };
   const double radius2 = std::pow(1.5 * cfg.inlier_m, 2);
   double best = 0;
@@ -155,8 +185,9 @@ bool consensus(const Points& pts, const Config& cfg, Model& model) {
     double score = 0;
     for (const auto& cell : cells) {
       std::array<double, cell_cap> top{};  // descending
-      for (const auto& p : cell) {
-        double v = 1.0 - t.residual2(p) / radius2;
+      for (std::size_t i = cell.first; i < cell.end; ++i) {
+        double v = 1.0 - t.residual2(pts[i]) / radius2;
+        if (v <= top.back()) continue;
         for (auto& kept : top)
           if (v > kept) std::swap(v, kept);
       }

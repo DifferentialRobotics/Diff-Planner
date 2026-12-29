@@ -179,6 +179,20 @@ int main() {
           "older and untagged sessions rejected");
   }
   {
+    using namespace timing;
+    CommandRouter r;
+    check(r.handle({ms, ms}, false, at(0), Source::approach, ms, at(0), 4).has_value(),
+          "begin handover check");
+    check(r.handle({110 * ms, 110 * ms}, false, at(0), Source::planner, 110 * ms, at(0.4)) &&
+          r.blending(), "planner blending after timeout");
+    check(!r.handle({120 * ms, 120 * ms}, true, at(0)) && r.source() == Source::none &&
+          !r.blending(), "manual switch cancels unfinished planner blend on a timer");
+    check(!r.handle({130 * ms, 130 * ms}, true, at(0), Source::planner, 130 * ms, at(0.1)),
+          "manual cannot resume an interrupted blend");
+    check(!r.handle({140 * ms, 140 * ms}, false, at(0), Source::planner, 140 * ms, at(2)),
+          "interrupted blend needs a nearby target again");
+  }
+  {
     auto moving = at(0);
     moving.yaw_rate = 0.4;
     check(!Handover(moving, at(0)).settled(), "yaw rate must also settle");

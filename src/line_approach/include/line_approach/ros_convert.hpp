@@ -12,6 +12,10 @@ namespace line_approach {
 Pose body_pose(const nav_msgs::Odometry& odom, bool imu_is_body);
 // Uses frame.world_from_body for clouds in the IMU frame.
 void unpack_cloud(const sensor_msgs::PointCloud2& cloud, Frame& frame, bool imu_is_body);
+// Borrowed for bgr8. The source must outlive the view and the caller must not write to it.
+cv::Mat read_bgr_view(const sensor_msgs::Image& image, const Camera& camera);
+cv::Mat read_bgr_view(const sensor_msgs::Image&&, const Camera&) = delete;
+// Owning copy for offline consumers.
 cv::Mat bgr_image(const sensor_msgs::Image& image, const Camera& camera);
 Config load_config(const std::string& path);
 }  // namespace line_approach

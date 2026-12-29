@@ -63,18 +63,31 @@ void Perception::reset() {
   anchored_ = false;
   have_image_track_ = false;
   scans_.clear();
+  history_points_ = 0;
 }
 
-const Cloud& Perception::accumulate(const Frame& f, const Vec& top) {
+bool Perception::accumulate(const Frame& f, const Vec& top) {
   Scan scan{f.stamp, {}};
+  while (!scans_.empty() && scans_.front().stamp < f.stamp - cfg_.window_s) {
+    history_points_ -= scans_.front().points.size();
+    if (scans_.front().points.capacity() <= 65536)
+      scan.points.swap(scans_.front().points);
+    scans_.pop_front();
+  }
+  scan.points.clear();
+  if (scans_.size() >= max_scans) return false;
   const double reach = std::hypot(cfg_.roi_along, cfg_.roi_cross) + 1;
   for (const auto& p : f.points_world) {
     const Vec d = p - top;
-    if (d.allFinite() && std::abs(d.z()) < cfg_.roi_above + 1 && d.head<2>().norm() < reach)
+    if (d.allFinite() && std::abs(d.z()) < cfg_.roi_above + 1 && d.head<2>().norm() < reach) {
+      if (history_points_ + scan.points.size() >= max_history_points) return false;
       scan.points.push_back(p);
+    }
   }
+  if (scan.points.capacity() > std::max<std::size_t>(256, 2 * scan.points.size()))
+    Cloud(scan.points).swap(scan.points);
+  history_points_ += scan.points.size();
   scans_.push_back(std::move(scan));
-  while (scans_.front().stamp < f.stamp - cfg_.window_s) scans_.pop_front();
   merged_.clear();
   std::size_t size = 0;
   for (const auto& s : scans_)
@@ -83,7 +96,7 @@ const Cloud& Perception::accumulate(const Frame& f, const Vec& top) {
   for (const auto& s : scans_)
     if (s.stamp >= f.stamp - window_)
       merged_.insert(merged_.end(), s.points.begin(), s.points.end());
-  return merged_;
+  return true;
 }
 
 // A window keeps fitting a wire that has already vanished. Compare the returns in
@@ -135,6 +148,7 @@ Result Perception::update(const Frame& f) {
     hits_ = 0;
     have_image_track_ = false;
     scans_.clear();
+    history_points_ = 0;
   }
   last_stamp_ = f.stamp;
   if (!rigid(f.world_from_body) || f.world_from_body.linear().col(0).head<2>().norm() < 1e-4)
@@ -145,8 +159,14 @@ Result Perception::update(const Frame& f) {
   const auto start_lidar = Clock::now();
   const bool window = cfg_.window_s > 0;
   if (hits_ == 0) window_ = cfg_.window_s;
+  if (window && !accumulate(f, top)) {
+    // Never fit a truncated window, which might conceal another wire.
+    scans_.clear();
+    history_points_ = 0;
+    return reject(Status::invalid);
+  }
   const auto wires = window
-      ? extract_wires(accumulate(f, top), top, cfg_,
+      ? extract_wires(merged_, top, cfg_,
                       hits_ > 0 ? &track_ : anchored_ ? &anchor_ : nullptr)
       : extract_wires(f.points_world, top, cfg_);
   out.lidar_ms = std::chrono::duration<double, std::milli>(Clock::now() - start_lidar).count();

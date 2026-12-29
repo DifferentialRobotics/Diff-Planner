@@ -38,6 +38,12 @@ int main() {
   history.add(100, 1); history.add(120, 2); history.add(90, 3); history.add(100, 4);
   check(history.nearest(110, 10) == 1 && !history.nearest(110, 9) &&
         history.nearest(100, 0) == 1, "ties, boundary and duplicate");
+  const auto bytes = [](int n) { return std::size_t(n); };
+  history.limit_bytes(3, bytes);
+  check(history.nearest(90, 0) == 0 && history.nearest(100, 0) == 1 &&
+        history.nearest(120, 0) == 2, "discard oldest images on byte limit");
+  history.limit_bytes(1, bytes);
+  check(!history.reached(0), "oversize newest cannot expose stale images");
   history.clear();
   std::map<Ns, int> reference;
   std::mt19937 rng(42);
