@@ -30,3 +30,4 @@ vision_yaw_gate: 0.10
 max_skew: 0.05
 max_age: 0.30
 confirm_frames: 3
+corridor_radius: 1.0      # another wire this close sideways blocks the climb

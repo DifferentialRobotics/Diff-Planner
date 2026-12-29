@@ -2,7 +2,7 @@
 
 基准为 [Diff-Planner 5f85512](https://github.com/ykPuuu/wire-approach-uav/tree/5f8551203426b371c22de55e5961d04cf7639c60) 及其两个固定子模块 [faster-lio a2cd6e3](https://github.com/DifferentialRobotics/faster-lio/tree/a2cd6e3a0fbf83e75b76d50240cb0258eb7683e8) 和 [px4ctrl f85626f](https://github.com/DifferentialRobotics/px4ctrl/tree/f85626fe0fed31a7b6609aaa89c796eb32506d44)。[静态核查结果](../evidence/stage0/static_checks.json) 包括配置解析、话题映射、文件路径和 Git 对象版本。下列频率为配置或定时器推算值，未接入机载设备。
 
-本包仅离线读取点云、定位，以及可选的已校正 RGB 图像。下表中的控制话题仅供接口核查，本包没有对应的发布端或服务调用。回放时需显式核实坐标系及传感器安装参数。
+本文是动手前的核查记录。本包后来实现的节点和话题见[在线节点报告](nodes.md)。回放时需显式核实坐标系及传感器安装参数。
 
 ## 1　先看真正的启动链
 

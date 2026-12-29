@@ -86,6 +86,13 @@ int main() {
   }
   {
     Bench b;
+    b.until(Phase::ascend);
+    b.in.takeover = true;
+    b.in.stamp -= 25;  // the clock was set back
+    check(!b.control.update(b.in).active, "takeover works while the clock stands still");
+  }
+  {
+    Bench b;
     b.in.takeover = true;
     b.step();
     check(!b.out.active, "no start while the pilot has the vehicle");

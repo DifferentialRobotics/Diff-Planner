@@ -6,6 +6,15 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/line-eval.XXXXXX")
 echo "Artifacts: $work"
 mkdir -p "$work/src"
 ln -s "$pkg" "$work/src/line_approach"
+# px4ctrl is the real flight controller node. It is only ever connected to the simulator.
+for dep in Utils/quadrotor_msgs Utils/uav_utils realflight_modules/px4ctrl; do
+  if [[ ! -f $pkg/../$dep/package.xml ]]; then
+    echo "Missing src/$dep. Run: git submodule update --init src/realflight_modules/px4ctrl" >&2
+    exit 1
+  fi
+  ln -s "$(cd "$pkg/../$dep" && pwd)" "$work/src/$(basename "$dep")"
+done
+jobs=$(( $(nproc) < 12 ? $(nproc) : 12 ))
 cd "$work"
 {
   grep PRETTY_NAME /etc/os-release
@@ -13,10 +22,11 @@ cd "$work"
   g++ --version | head -1
   pkg-config --modversion opencv4
   echo "ROS_DISTRO=$ROS_DISTRO"
-  echo 'catkin_make -DCMAKE_BUILD_TYPE=Release -j4'
-  catkin_make -DCMAKE_BUILD_TYPE=Release -j4
+  echo "catkin_make -DCMAKE_BUILD_TYPE=Release -j$jobs"
+  catkin_make -DCMAKE_BUILD_TYPE=Release -j"$jobs"
 } 2>&1 | tee catkin.log
-(cd build && ctest -V -j4 --output-on-failure) 2>&1 | tee tests.log
+# Only this package. The upstream uav_utils test is not built by catkin_make and lacks an include path.
+(cd build/line_approach && ctest -V -j4 --output-on-failure) 2>&1 | tee tests.log
 exe=$work/devel/lib/line_approach/line_eval
 for mode in fusion lidar; do
   flags=()
@@ -56,4 +66,7 @@ sim=$work/devel/lib/line_approach/approach_sim
   "$sim" --perception --csv approach-perception-runs.csv --trace approach-perception-trace.csv
   python3 "$pkg/tests/check_approach.py" approach-trace.csv approach-perception-trace.csv
 } 2>&1 | tee approach.log
+# Online nodes, in real time. Runs last so that nothing else loads the machine.
+source "$work/devel/setup.bash"
+"$pkg/tools/ros_test.sh" "$work/ros" 2>&1 | tee ros.log
 echo "Reports in $work"

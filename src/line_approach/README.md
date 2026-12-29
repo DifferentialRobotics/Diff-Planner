@@ -2,24 +2,25 @@
 
 从机载雷达点云中找出不带电的目标导线，并算出机器人相对它的位置。单帧打到导线上的点很少，所以先累积最近几秒的点云，再拟合带弧垂的导线，最后按测绘先验选定目标。
 
-输出机器人顶部到目标导线的横向偏差、竖直间隙、航向偏差和世界坐标下的对应点。接近控制库据此生成对正、上升、悬停和后退的平滑设定点，目前只在仿真中运行。此包不启动 ROS 节点，也不向飞控发送指令。
+输出机器人顶部到目标导线的横向偏差、竖直间隙、航向偏差和世界坐标下的对应点。接近控制库据此生成对正、上升、悬停和后退的平滑设定点。三个 ROS1 节点把它们接到 `px4ctrl` 前面，目前只在仿真和回放中运行过，**还不能用于实飞**。
 
 接近实际的稀疏点云仿真中，1～4 m 识别率为 95.3%～98.6%，5 m 为 90.0%，未达到 95% 目标。尚未用真实录包验证。
 
 闭环仿真中，21 种正常与故障场景各 20 个种子全部通过，接入真实找线代码的 6 种场景也全部通过。向上强阵风和较强湍流下仍会超标，见[接近控制报告](docs/approach.md)。
 
-[找线结果与限制](docs/report.md) · [接近控制报告](docs/approach.md) · [接口核查](docs/interfaces.md) · [配置样例](config/fixture.yaml) · [原始测试输出](evidence/stage1_sparse/tests.log)
+[找线结果与限制](docs/report.md) · [接近控制报告](docs/approach.md) · [在线节点与切换](docs/nodes.md) · [接口核查](docs/interfaces.md) · [配置样例](config/fixture.yaml) · [原始测试输出](evidence/stage1_sparse/tests.log)
 
 ## 在开发机复现
 
-依赖 C++17、CMake ≥ 3.10、Eigen3、OpenCV 4（core 与 imgproc）和 yaml-cpp。rosbag 模式还需要 ROS1 Noetic 的 catkin、rosbag、sensor_msgs、nav_msgs，生成测试包使用 Python 3 的 ROS 消息库。以下命令从本包目录运行。
+依赖 C++17、CMake ≥ 3.10、Eigen3、OpenCV 4（core 与 imgproc）和 yaml-cpp。在线节点和 rosbag 模式还需要 ROS1 Noetic（含 `mavros_msgs`），以及本仓库的 `quadrotor_msgs`、`uav_utils` 和子模块 `px4ctrl`。以下命令从本包目录运行。
 
 ```bash
+git submodule update --init ../realflight_modules/px4ctrl
 source /opt/ros/noetic/setup.bash
 bash tools/verify.sh
 ```
 
-脚本只在新的临时目录中构建本包，运行 CTest、合成评估、逐帧独立复算、双模式 rosbag 回放和接近控制闭环仿真。首行和末行显示结果目录。完整逐帧 CSV 和测试包留在本机，仓库提供汇总和 8 帧回放示例。无需 roscore、飞控、相机或雷达。
+脚本只在新的临时目录中构建，运行 CTest、合成评估、逐帧独立复算、rosbag 离线与在线回放、接近控制闭环仿真，以及接入真实 `px4ctrl` 程序的 14 个 ROS 任务，全程约 10 分钟。首行和末行显示结果目录。完整逐帧 CSV 和测试包留在本机，仓库提供汇总和 8 帧回放示例。无需飞控、相机或雷达。ROS 任务使用脚本自建的本机 master，不要在机载电脑上运行。
 
 仅运行纯 C++ 核心和合成评估可用以下命令。
 
@@ -44,7 +45,8 @@ cmake --build "$build" -j4
 source /opt/ros/noetic/setup.bash
 work=$(mktemp -d)
 mkdir "$work/src"
-ln -s "$PWD" "$work/src/line_approach"
+ln -s "$PWD" "$PWD/../Utils/quadrotor_msgs" "$PWD/../Utils/uav_utils" \
+  "$PWD/../realflight_modules/px4ctrl" "$work/src/"
 (cd "$work" && catkin_make -DCMAKE_BUILD_TYPE=Release -j4)
 exe="$work/devel/lib/line_approach/line_eval"
 "$exe" --bag /path/to/recording.bag --config /path/to/calibrated.yaml \
@@ -71,6 +73,6 @@ exe="$work/devel/lib/line_approach/line_eval"
 
 ## English summary
 
-Offline C++17 wire extraction, relative localization and approach control for a de-energized test fixture. Sparse registered scans are accumulated over up to 5 s before fitting. A surveyed span prior is required. The shared library has no ROS dependency. The optional Noetic reader processes registered XYZ clouds, odometry and rectified color frames without a ROS master. Only confirmed rows contain a pose. On a sparse synthetic Mid-360 model, recall is 95.3-98.6 % at 1-4 m and 90.0 % at 5 m, below the 95 % target. This does not establish field performance. The approach controller passes 21 simulated scenarios with 20 seeds each, and 6 scenarios with the real detector in the loop. It has not been connected to ROS, PX4 or a vehicle. Limits are listed in the [approach report](docs/approach.md).
+C++17 wire extraction, relative localization and approach control for a de-energized test fixture. Sparse registered scans are accumulated over up to 5 s before fitting. A surveyed span prior is required. The shared library has no ROS dependency. The Noetic reader processes registered XYZ clouds, odometry and rectified color frames without a ROS master. Only confirmed rows contain a pose. On a sparse synthetic Mid-360 model, recall is 95.3-98.6 % at 1-4 m and 90.0 % at 5 m, below the 95 % target. This does not establish field performance. The approach controller passes 21 simulated scenarios with 20 seeds each, and 6 scenarios with the real detector in the loop. Three ROS1 nodes run the detector, the controller and the command switch in front of the unmodified px4ctrl node, tested against a simulated vehicle and a synthetic bag only. It has not been connected to PX4 or a vehicle. Limits are listed in the [approach report](docs/approach.md) and the [node report](docs/nodes.md).
 
 本包按仓库 [GPL-3.0](../../LICENSE) 发布。代码与文档由 AI 辅助编写。

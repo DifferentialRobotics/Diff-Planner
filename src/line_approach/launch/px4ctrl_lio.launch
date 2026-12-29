@@ -1,0 +1,8 @@
+<launch>
+  <!-- px4ctrl/launch/run_ctrl_lio.launch with one change: commands come from the command switch. -->
+  <node pkg="px4ctrl" type="px4ctrl_node" name="px4ctrl" output="screen">
+    <remap from="~odom" to="/ekf/ekf_odom"/>
+    <remap from="~cmd" to="/command_mux/cmd"/>
+    <rosparam command="load" file="$(find px4ctrl)/config/ctrl_param_fpv.yaml"/>
+  </node>
+</launch>

@@ -52,6 +52,7 @@ Config load_config(const std::string& path) {
   read("max_skew", c.max_skew);
   read("max_age", c.max_age);
   read("confirm_frames", c.confirm_frames);
+  read("corridor_radius", c.corridor_radius);
   if (root.size()) throw std::invalid_argument("unknown YAML key: " + root.begin()->first.as<std::string>());
   return c;
 }

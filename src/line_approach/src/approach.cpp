@@ -133,12 +133,11 @@ ApproachOutput Approach::update(const ApproachInput& in) {
     return report();
   };
   const double now = in.stamp;
+  // Pilot first, whatever the clock says. Nothing below may run once the pilot has the vehicle.
+  if (in.takeover) return phase_ == Phase::idle ? report() : stop(Reason::takeover);
   if (!std::isfinite(now) || now <= last_) return report();
   const double dt = std::min(now - last_, 0.05);
   last_ = now;
-
-  // Pilot first. Nothing below may run or publish once the pilot has the vehicle.
-  if (in.takeover) return phase_ == Phase::idle ? report() : stop(Reason::takeover);
   const bool vehicle_ok = in.odometry_ok && in.vehicle.p.allFinite() &&
                           in.vehicle.v.allFinite() && in.vehicle.R.isUnitary(1e-3);
   if (!vehicle_ok) return phase_ == Phase::idle ? report() : stop(Reason::odometry);

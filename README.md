@@ -2,7 +2,7 @@
 
 让无人机自主飞到**不带电**导线的正下方并平稳悬停。本仓库是 [DifferentialRobotics/Diff-Planner](https://github.com/DifferentialRobotics/Diff-Planner) 的 fork：转场避障沿用 Diff-Planner，最后一段的找线与接近由独立的 [`line_approach`](src/line_approach/README.md) 包负责。
 
-> **目前完成了离线找线和接近控制仿真，还不能用于实飞。** `line_approach` 不启动 ROS 节点，也不向飞控发送指令。
+> **目前完成了找线、接近控制和 ROS1 节点，只在仿真和合成录包中测试过，还不能用于实飞。**
 
 避障规划会把导线当作障碍物绕开，而这里需要贴近导线，所以最后一段单独实现：
 
@@ -18,7 +18,7 @@
 | 0 | [Diff-Planner 接口核查](src/line_approach/docs/interfaces.md) | 已完成 |
 | 1 | 离线找线：雷达为主，近距离可用彩色图交叉检查 | 仿真 1～4 m 达标，5 m 未达标 |
 | 2 | [接近控制与闭环仿真](src/line_approach/docs/approach.md) | 仿真达标，抗强阵风能力有限 |
-| 3 | ROS1 在线节点与控制权交接 | 未开始 |
+| 3 | [ROS1 在线节点与控制权交接](src/line_approach/docs/nodes.md) | 仿真与回放通过，未上机 |
 | 4 | 全流程仿真 | 未开始 |
 | 5 | Jetson Orin Nano 上机与外场测试 | 未开始 |
 
@@ -32,11 +32,13 @@
 
 ## 快速开始
 
-在 Ubuntu 20.04 + ROS Noetic 下运行离线验证，不需要飞控、雷达或相机：
+在 Ubuntu 20.04 + ROS Noetic 下运行全部验证，约 10 分钟，不需要飞控、雷达或相机：
 
 ```bash
 git clone https://github.com/ykPuuu/wire-approach-uav.git
-cd wire-approach-uav/src/line_approach
+cd wire-approach-uav
+git submodule update --init src/realflight_modules/px4ctrl
+cd src/line_approach
 source /opt/ros/noetic/setup.bash
 bash tools/verify.sh
 ```
