@@ -1,0 +1,15 @@
+full-612-true pass
+  transit_m            7.7286 ..   7.7286
+  home_m               0.0419 ..   0.0419
+  min_gap_m            0.9884 ..   0.9884
+  fence_m              1.3299 ..   1.3299
+  hover_lateral_m      0.0123 ..   0.0123
+  hover_gap_m          0.0111 ..   0.0111
+  climb_mps            0.2460 ..   0.2460
+  final_climb_mps      0.0675 ..   0.0675
+  command_accel        0.2203 ..   0.2203
+  handover_jump_m      0.0002 ..   0.0002
+  yaw_jump_rad         0.0001 ..   0.0001
+  first_offset_m       0.0078 ..   0.0078
+  first_yaw_rad        0.0021 ..   0.0021
+independent full-mission audit: 1/1 pass

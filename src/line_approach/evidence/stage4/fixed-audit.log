@@ -1,0 +1,20 @@
+full-601-false FAIL phases search>align>ascend; sources none>planner>none>planner>none>planner>none>approach>none>approach>none>planner>none; hover too short; first_yaw_rad 0.0980
+full-602-true FAIL unreadable: [Errno 2] No such file or directory: '/home/yk/wire4-1917/fixed/ros/full-602-true/commands.csv'
+full-603-false FAIL sources none>planner>none>planner>none>approach>none>approach>none>planner>none
+full-604-true FAIL phases search>align>ascend>retreat; sources none>planner>none>planner>none>approach>none>planner>none; hover too short
+full-605-false FAIL sources none>planner>none>approach>none>approach>none>planner>none
+full-606-true FAIL sources none>planner>none>approach>none>approach>none>approach>none>planner>none
+  transit_m            7.4147 ..   8.1009
+  home_m               0.0545 ..   0.0724
+  min_gap_m            0.9781 ..   2.8458
+  fence_m              1.2126 ..   1.4411
+  climb_mps            0.1862 ..   0.2280
+  final_climb_mps      0.0000 ..   0.0898
+  command_accel        0.2201 ..   0.2208
+  handover_jump_m      0.0001 ..   0.0017
+  yaw_jump_rad         0.0002 ..   0.0020
+  first_offset_m       0.0098 ..   0.0337
+  first_yaw_rad        0.0015 ..   0.0980
+  hover_lateral_m      0.0109 ..   0.0142
+  hover_gap_m          0.0116 ..   0.0234
+independent full-mission audit: 0/6 pass

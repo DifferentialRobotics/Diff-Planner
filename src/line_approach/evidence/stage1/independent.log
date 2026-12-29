@@ -1,0 +1,3 @@
+fusion {'tracking': 144, 'confirmed': 4176} max abs errors (confirmed) = 0.004769 m lateral, 0.021883 m gap, 0.060075 deg
+lidar {'tracking': 144, 'confirmed': 4176} max abs errors (confirmed) = 0.004769 m lateral, 0.021883 m gap, 0.059172 deg
+PASS independent frame, pairing, error and percentile checks

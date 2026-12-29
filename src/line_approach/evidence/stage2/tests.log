@@ -1,0 +1,122 @@
+UpdateCTestConfiguration  from :<work>/build/CTestConfiguration.ini
+Parse Config file:<work>/build/CTestConfiguration.ini
+ Add coverage exclude regular expressions.
+SetCTestConfiguration:CMakeCommand:/usr/bin/cmake
+UpdateCTestConfiguration  from :<work>/build/CTestConfiguration.ini
+Parse Config file:<work>/build/CTestConfiguration.ini
+Test project <work>/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: line_checks
+
+1: Test command: <work>/devel/lib/line_approach/line_checks
+1: Test timeout computed to be: 10000000
+test 2
+    Start 2: line_lidar_stress
+
+2: Test command: <work>/devel/lib/line_approach/line_lidar_stress
+2: Test timeout computed to be: 10000000
+test 3
+    Start 3: line_identity
+
+3: Test command: <work>/devel/lib/line_approach/line_identity
+3: Test timeout computed to be: 10000000
+test 4
+    Start 4: line_window
+
+4: Test command: <work>/devel/lib/line_approach/line_window
+4: Test timeout computed to be: 10000000
+1: PASS 1  two acquisition frames do not expose pose
+1: PASS 2  ENU, robot-top gap, positive left sign, independent image support
+1: PASS 3  duplicate timestamp invalidates the track
+1: PASS 4  long dropout requires re-acquisition
+1: PASS 5  one failed fit keeps the confirmation
+1: PASS 6  repeated failed fits need full confirmation
+1: PASS 7  a shifted wire cannot inherit the confirmation
+1: PASS 8  22 cm systematic camera offset
+1: PASS 9  blank sky never confirms near target
+1: PASS 10  stale image
+1: PASS 11  no automatic downgrade
+1: PASS 12  explicit radar-only mode
+1: PASS 13  target missing, other wire remains, no stale pose
+1: PASS 14  equally plausible wires rejected
+1: PASS 15  vertically stacked wires, negative lateral, no nearest-wire shortcut
+1: PASS 16  no extrapolation from one side
+1: PASS 17  ROI overload rejects the entire frame
+1: PASS 18  ROI clipping precedes fitting; NaN discarded
+1: PASS 19  reject reflected pose
+1: PASS 20  reject mirrored camera extrinsics
+1: PASS 21  line orientation across +/- pi
+1: PASS 22  disturbed tilted pose with nonzero offsets
+1: PASS 23  two in-gate lines, select surveyed wire over closer parallel wire
+1: PASS 24  reject abrupt switch to an in-gate competitor
+1: PASS 25  no reassignment after a long dropout
+1: PASS 26  camera heading conflict
+1: PASS 27  image alone cannot supply range
+1: PASS 28  replaceable vision frontend
+1: PASS 29  dense accumulated returns stay confirmed
+1: PASS 30  accumulated history cannot hide a vanished wire
+1: PASS 31  invalid odometry hides estimate
+1/6 Test #1: line_checks ......................   Passed    0.13 sec
+test 5
+    Start 5: approach_checks
+
+5: Test command: <work>/devel/lib/line_approach/approach_checks
+5: Test timeout computed to be: 10000000
+5: approach checks passed
+2/6 Test #5: approach_checks ..................   Passed    0.18 sec
+test 6
+    Start 6: approach_sim
+
+6: Test command: <work>/devel/lib/line_approach/approach_sim
+6: Test timeout computed to be: 10000000
+6: scenario,passed,runs,worst_hover_lateral_m,worst_hover_gap_m,min_gap_m,min_cmd_gap_m,max_react_s,max_cmd_acc,max_real_vz,max_real_up_final
+6: nominal,20,20,0.0427,0.0495,0.9632,0.9624,0.0000,0.3000,0.2797,0.0898
+6: lidar_only,20,20,0.0482,0.0498,0.9584,0.9554,0.0000,0.3000,0.2828,0.0869
+6: dropout_0.2s_hover,20,20,0.0460,0.0414,0.9622,0.9610,0.0000,0.3000,0.2769,0.0912
+6: lost_align_1.5s,20,20,0.0418,0.0375,0.9644,0.9612,0.0000,0.3000,0.2769,0.0991
+6: lost_ascend,20,20,0.0000,0.0000,2.3222,2.3147,0.4099,0.3000,0.2702,0.0000
+6: lost_hover,20,20,0.0000,0.0000,0.9776,0.9697,0.4126,0.3000,0.2832,0.0960
+6: gust_side_ascend,20,20,0.0000,0.0000,2.1530,2.1771,1.2721,0.3000,0.2812,0.0000
+6: gust_side_hover,20,20,0.0000,0.0000,0.9732,0.9593,1.2284,0.3000,0.2741,0.0966
+6: gust_up_hover,20,20,0.0000,0.0000,0.6638,0.9654,1.0859,0.3000,0.5503,0.5082
+6: inconsistent_ascend,20,20,0.0000,0.0000,2.3824,2.3816,0.1873,0.3000,0.2754,0.0000
+6: inconsistent_hover,20,20,0.0000,0.0000,0.9859,0.9703,0.1920,0.3000,0.2829,0.0855
+6: corridor_align,20,20,0.0000,0.0000,2.8623,2.8711,59.4201,0.3000,0.0640,0.0000
+6: corridor_ascend,20,20,0.0000,0.0000,2.2818,2.2666,0.2948,0.3000,0.2762,0.0000
+6: takeover_align,20,20,0.0000,0.0000,2.9285,2.9341,0.0089,0.2002,0.0375,0.0000
+6: takeover_ascend,20,20,0.0000,0.0000,2.5204,2.5753,0.0099,0.2973,0.2697,0.0000
+6: takeover_hover,20,20,0.0000,0.0000,0.9631,0.9768,0.0099,0.2973,0.2780,0.0860
+6: abort_ascend,20,20,0.0000,0.0000,2.3009,2.2898,0.0090,0.3000,0.2689,0.0000
+6: odometry_ascend,20,20,0.0000,0.0000,2.3209,2.4191,0.0096,0.2973,0.2545,0.0000
+6: wrong_wire_ascend,20,20,0.0000,0.0000,2.3624,2.3435,0.4015,0.3000,0.2974,0.0000
+6: no_line,20,20,0.0000,0.0000,2.8928,2.9024,0.0000,0.3000,0.0616,0.0000
+6: fence,20,20,0.0000,0.0000,2.8513,2.8748,0.0000,0.3000,0.0323,0.0000
+3/6 Test #6: approach_sim .....................   Passed    1.96 sec
+2: case,frames,expected_lines,target_hits,target_abs_dz_gt_5cm,missing_lines,unmatched_candidates,bad_frames,max_target_abs_dz_m,max_target_abs_dy_m,max_target_abs_yaw_rad
+2: stacked,150,450,150,0,0,0,0,0.0330303,0.00408782,0.00118739
+2: stacked_5m,150,450,150,0,0,0,0,0.0397391,0.004721,0.00104786
+2: one_sided,150,0,0,0,0,0,0,NA,NA,NA
+2: absent,150,0,0,0,0,0,0,NA,NA,NA
+2: dense_noise,150,450,150,0,0,0,0,0.0326674,0.00541915,0.0010952
+4/6 Test #2: line_lidar_stress ................   Passed    3.92 sec
+3: visible=2400 correct=2304 incorrect=0 missing_pair=0 target_absent=240 false_lock=0
+5/6 Test #3: line_identity ....................   Passed    5.83 sec
+4: loss_gap_m,runs,locked_before_loss,max_latency_s,reacquired_ghosts
+4: 1,8,8,0,0
+4: 1.5,8,8,0.1,0
+4: 2,8,8,0.1,0
+4: 3,8,8,0.2,0
+4: 4,8,8,0.3,0
+4: climb_frames,confirmed_after_lock,max_abs_gap_m,max_abs_lateral_m
+4: 971,971,0.0196623,0.0165963
+6/6 Test #4: line_window ......................   Passed   24.46 sec
+
+100% tests passed, 0 tests failed out of 6
+
+Total Test time (real) =  24.46 sec

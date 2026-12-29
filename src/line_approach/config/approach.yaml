@@ -1,0 +1,30 @@
+# Loaded into ~approach/. An unknown key or a missing fence stops the node.
+# Limits are commands. Vehicle limits are 0.3 m/s, 0.1 m/s in the last metre and 0.3 m/s^2.
+target_gap: 1.0        # robot top to wire, m
+min_gap: 0.6
+gap_margin: 0.15       # commands stop and the vehicle retreats this far short of min_gap
+max_climb: 0.18        # m/s
+final_climb: 0.02
+final_zone: 1.0
+max_far: 0.5           # horizontal, while aligning
+max_near: 0.2          # horizontal, while climbing and hovering
+max_accel_xy: 0.20     # m/s^2
+max_accel_z: 0.22
+max_yaw_rate: 0.3
+max_yaw_accel: 0.5
+align_lateral: 0.05
+align_yaw: 0.0523598775598   # 3 deg
+align_hold: 2.0
+abort_lateral: 0.25
+lost_near: 0.3         # s without a usable sighting before retreating
+lost_far: 1.0
+max_age: 0.3
+search_timeout: 20.0
+align_timeout: 60.0
+trim_rate: 0.3
+max_trim_xy: 0.20
+max_trim_z: 0.12
+# Survey these on site in the faster-lio map frame, then uncomment. The normal is a
+# horizontal unit vector pointing AWAY from the track. There is deliberately no default.
+# fence_point: [0.0, 0.0, 0.0]
+# fence_normal: [0.0, 1.0, 0.0]

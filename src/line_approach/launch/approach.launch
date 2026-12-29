@@ -1,0 +1,38 @@
+<launch>
+  <!-- Detector, controller and command switch. Start px4ctrl with px4ctrl_lio.launch instead of
+       run_ctrl_lio.launch, otherwise it listens to the planner directly and start is refused. -->
+  <arg name="config" doc="surveyed detector YAML, see config/fixture.yaml"/>
+  <arg name="approach_config" doc="approach YAML with the surveyed fence, see config/approach.yaml"/>
+  <arg name="enable_vision" default="true"/>
+  <!-- Set true only after checking that the IMU and body frames coincide. -->
+  <arg name="imu_is_body" default="false"/>
+  <arg name="odom" default="/ekf/ekf_odom"/>
+  <arg name="cloud" default="/laserMapping/cloud_registered_body"/>
+  <arg name="mission_test" default="false"/>
+  <arg name="prefix" value="$(eval 'mission_' if arg('mission_test') else '')"/>
+  <arg name="image" default="/camera/color/image_raw"/>
+
+  <node pkg="line_approach" type="$(arg prefix)line_detector" name="line_detector" output="screen">
+    <param name="config" value="$(arg config)"/>
+    <param name="enable_vision" value="$(arg enable_vision)"/>
+    <param name="imu_is_body" value="$(arg imu_is_body)"/>
+    <remap from="~odom" to="$(arg odom)"/>
+    <remap from="~cloud" to="$(arg cloud)"/>
+    <remap from="~image" to="$(arg image)"/>
+  </node>
+
+  <node pkg="line_approach" type="$(arg prefix)approach" name="approach" output="screen">
+    <param name="config" value="$(arg config)"/>
+    <rosparam command="load" file="$(arg approach_config)" ns="approach"/>
+    <remap from="~odom" to="$(arg odom)"/>
+    <remap from="~sighting" to="/line_detector/sighting"/>
+    <remap from="~reset_detector" to="/line_detector/reset"/>
+    <remap from="~sent" to="/command_mux/cmd"/>
+  </node>
+
+  <node pkg="line_approach" type="$(arg prefix)command_mux" name="command_mux" output="screen">
+    <remap from="~odom" to="$(arg odom)"/>
+    <remap from="~planner" to="/setpoints_cmd"/>
+    <remap from="~approach" to="/approach/cmd"/>
+  </node>
+</launch>

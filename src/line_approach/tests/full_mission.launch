@@ -1,0 +1,22 @@
+<launch>
+  <!-- Takeoff, transit, approach, hover, retreat, return and landing with the shipped flight launch
+       files. Simulated: vehicle, autopilot link, RC, faster-lio output and operator (ros_sim). -->
+  <arg name="dir"/>
+  <arg name="seed" default="1"/>
+  <arg name="vision" default="false"/>
+  <!-- false keeps the shipped 2.0 m planner ceiling, below the standby point. -->
+  <arg name="raise_ceiling" default="true"/>
+  <include file="$(find diff_planner)/launch/exp/run_exp_single_lio.launch"/>
+  <include file="$(find multipoint)/launch/multipointplan_exp_lio.launch"/>
+  <!-- After the includes, so that these replace the values set there. Nothing on disk changes. -->
+  <param name="/multipointplan/yaml_path" value="$(arg dir)/points.yaml"/>
+  <rosparam if="$(arg raise_ceiling)" command="load" file="$(arg dir)/planner.yaml" ns="/drone_0_diff_planner_node"/>
+  <param name="/drone_0_diff_planner_node/optimization/obstacle_clearance" value="0.3"/>
+  <include file="$(find line_approach)/tests/ros_sim.launch">
+    <arg name="dir" value="$(arg dir)"/>
+    <arg name="scenario" value="full"/>
+    <arg name="step_us" value="$(optenv LINE_SIM_STEP_US 0)"/>
+    <arg name="seed" value="$(arg seed)"/>
+    <arg name="vision" value="$(arg vision)"/>
+  </include>
+</launch>

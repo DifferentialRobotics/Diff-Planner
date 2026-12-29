@@ -1,0 +1,68 @@
+UpdateCTestConfiguration  from :<build>/build/CTestConfiguration.ini
+Parse Config file:<build>/build/CTestConfiguration.ini
+ Add coverage exclude regular expressions.
+SetCTestConfiguration:CMakeCommand:/usr/bin/cmake
+UpdateCTestConfiguration  from :<build>/build/CTestConfiguration.ini
+Parse Config file:<build>/build/CTestConfiguration.ini
+Test project <build>/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: line_checks
+
+1: Test command: <build>/devel/lib/line_approach/line_checks
+1: Test timeout computed to be: 10000000
+1: PASS 1  two acquisition frames do not expose pose
+1: PASS 2  ENU, robot-top gap, positive left sign, independent image support
+1: PASS 3  duplicate timestamp invalidates the track
+1: PASS 4  long dropout requires re-acquisition
+1: PASS 5  22 cm systematic camera offset
+1: PASS 6  blank sky never confirms near target
+1: PASS 7  stale image
+1: PASS 8  no automatic downgrade
+1: PASS 9  explicit radar-only mode
+1: PASS 10  target missing, other wire remains, no stale pose
+1: PASS 11  equally plausible wires rejected
+1: PASS 12  vertically stacked wires, negative lateral, no nearest-wire shortcut
+1: PASS 13  no extrapolation from one side
+1: PASS 14  ROI overload rejects the entire frame
+1: PASS 15  ROI clipping precedes fitting; NaN discarded
+1: PASS 16  reject reflected pose
+1: PASS 17  reject mirrored camera extrinsics
+1: PASS 18  line orientation across +/- pi
+1: PASS 19  disturbed tilted pose with nonzero offsets
+1: PASS 20  two in-gate lines, select surveyed wire over closer parallel wire
+1: PASS 21  reject abrupt switch to an in-gate competitor
+1: PASS 22  no reassignment after a long dropout
+1: PASS 23  camera heading conflict
+1: PASS 24  image alone cannot supply range
+1: PASS 25  replaceable vision frontend
+1: PASS 26  invalid odometry hides estimate
+1/3 Test #1: line_checks ......................   Passed    0.04 sec
+test 2
+    Start 2: line_lidar_stress
+
+2: Test command: <build>/devel/lib/line_approach/line_lidar_stress
+2: Test timeout computed to be: 10000000
+2: case,frames,expected_lines,target_hits,target_abs_dz_gt_5cm,missing_lines,unmatched_candidates,bad_frames,max_target_abs_dz_m,max_target_abs_dy_m,max_target_abs_yaw_rad
+2: stacked,150,450,150,0,0,0,0,0.0330303,0.00408782,0.00118739
+2: stacked_5m,150,450,150,0,0,0,0,0.0397391,0.004721,0.00104786
+2: one_sided,150,0,0,0,0,0,0,NA,NA,NA
+2: absent,150,0,0,0,0,0,0,NA,NA,NA
+2: dense_noise,150,450,150,0,0,0,0,0.0326674,0.00541915,0.0010952
+2/3 Test #2: line_lidar_stress ................   Passed    1.54 sec
+test 3
+    Start 3: line_identity
+
+3: Test command: <build>/devel/lib/line_approach/line_identity
+3: Test timeout computed to be: 10000000
+3: visible=2400 correct=2304 incorrect=0 missing_pair=0 target_absent=240 false_lock=0
+3/3 Test #3: line_identity ....................   Passed    1.53 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   3.10 sec

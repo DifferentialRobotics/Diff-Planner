@@ -1,0 +1,33 @@
+# Synthetic example only. Replace with a surveyed, body-referenced calibration.
+enable_vision: true
+prior_world: [0.0, 0.0, 4.0]
+prior_yaw: 0.0
+robot_top_body: [0.0, 0.0, 0.30]
+camera_translation_body: [0.0, 0.0, 0.0]
+camera_rotation_body: [0, -1, 0, 1, 0, 0, 0, 0, 1]  # row major, optical -> FLU
+width: 640
+height: 480
+fx: 450.0
+fy: 450.0
+cx: 319.5
+cy: 239.5
+prior_lateral_gate: 0.65
+prior_height_gate: 0.65
+prior_yaw_gate: 0.35
+ambiguity_margin: 0.20
+roi_along: 12.0
+roi_cross: 3.0
+roi_above: 7.0
+inlier_m: 0.08
+min_span: 2.2
+min_inliers: 16
+min_side_fraction: 0.08   # a 15 deg nose-down lidar sees far fewer returns ahead
+window_s: 5.0             # longest accumulation, shrinks while returns are plentiful
+window_inliers: 120
+vision_range: 2.0
+vision_lateral_gate: 0.10
+vision_yaw_gate: 0.10
+max_skew: 0.05
+max_age: 0.30
+confirm_frames: 3
+corridor_radius: 1.0      # another wire this close sideways blocks the climb

@@ -1,0 +1,6 @@
+5 online frames, 8 offline
+frame 0: no_odometry online, tracking offline
+frame 1: vision_missing online, tracking offline
+frame 2: vision_missing online, confirmed offline
+frame 3: vision_missing online, confirmed offline
+frame 4: inconsistent online, confirmed offline

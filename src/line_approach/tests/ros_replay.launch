@@ -1,0 +1,16 @@
+<launch>
+  <!-- Plays a bag into the online detector and compares it with the offline reader. -->
+  <arg name="bag"/>
+  <arg name="offline"/>
+  <arg name="result"/>
+  <param name="/use_sim_time" value="true"/>
+  <node pkg="line_approach" type="line_detector" name="line_detector" output="screen">
+    <param name="config" value="$(find line_approach)/config/fixture.yaml"/>
+    <param name="imu_is_body" value="true"/>
+    <remap from="~odom" to="/ekf/ekf_odom"/>
+    <remap from="~cloud" to="/laserMapping/cloud_registered_body"/>
+    <remap from="~image" to="/camera/color/image_raw"/>
+  </node>
+  <node pkg="line_approach" type="check_online_replay.py" name="check" output="screen" required="true"
+        args="$(arg bag) $(arg offline) $(arg result)"/>
+</launch>

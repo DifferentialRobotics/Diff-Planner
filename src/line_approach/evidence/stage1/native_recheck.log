@@ -1,0 +1,106 @@
+-- The C compiler identification is GNU 9.4.0
+-- The CXX compiler identification is GNU 9.4.0
+-- Check for working C compiler: /usr/bin/cc
+-- Check for working C compiler: /usr/bin/cc -- works
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Check for working CXX compiler: /usr/bin/c++
+-- Check for working CXX compiler: /usr/bin/c++ -- works
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Using CATKIN_DEVEL_PREFIX: <build>/devel
+-- Using CMAKE_PREFIX_PATH: /opt/ros/noetic
+-- This workspace overlays: /opt/ros/noetic
+-- Found PythonInterp: /usr/bin/python3 (found suitable version "3.8.10", minimum required is "3")
+-- Using PYTHON_EXECUTABLE: /usr/bin/python3
+-- Using Debian Python package layout
+-- Found PY_em: /usr/lib/python3/dist-packages/em.py
+-- Using empy: /usr/lib/python3/dist-packages/em.py
+-- Using CATKIN_ENABLE_TESTING: ON
+-- Call enable_testing()
+-- Using CATKIN_TEST_RESULTS_DIR: <build>/build/test_results
+-- Forcing gtest/gmock from source, though one was otherwise available.
+-- Found gtest sources under '/usr/src/googletest': gtests will be built
+-- Found gmock sources under '/usr/src/googletest': gmock will be built
+-- Found PythonInterp: /usr/bin/python3 (found version "3.8.10")
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Looking for pthread_create in pthreads
+-- Looking for pthread_create in pthreads - not found
+-- Looking for pthread_create in pthread
+-- Looking for pthread_create in pthread - found
+-- Found Threads: TRUE
+-- Using Python nosetests: /usr/bin/nosetests3
+-- catkin 0.8.12
+-- BUILD_SHARED_LIBS is on
+-- BUILD_SHARED_LIBS is on
+-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-- ~~  traversing 1 packages in topological order:
+-- ~~  - line_approach
+-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-- +++ processing catkin package: 'line_approach'
+-- ==> add_subdirectory(line_approach)
+-- Found OpenCV: /usr (found suitable version "4.2.0", minimum required is "4") found components: core imgproc
+-- Using these message generators: gencpp;geneus;genlisp;gennodejs;genpy
+-- Configuring done
+-- Generating done
+-- Build files have been written to: <build>/build
+Scanning dependencies of target line_perception
+[ 18%] Building CXX object line_approach/CMakeFiles/line_perception.dir/src/lidar.cpp.o
+[ 18%] Building CXX object line_approach/CMakeFiles/line_perception.dir/src/perception.cpp.o
+[ 18%] Building CXX object line_approach/CMakeFiles/line_perception.dir/src/vision.cpp.o
+[ 25%] Linking CXX shared library <build>/devel/lib/libline_perception.so
+[ 25%] Built target line_perception
+Scanning dependencies of target line_lidar_stress
+Scanning dependencies of target line_checks
+Scanning dependencies of target line_identity
+[ 31%] Building CXX object line_approach/CMakeFiles/line_lidar_stress.dir/tests/lidar_stress.cpp.o
+[ 37%] Building CXX object line_approach/CMakeFiles/line_checks.dir/tests/checks.cpp.o
+[ 43%] Building CXX object line_approach/CMakeFiles/line_identity.dir/tests/identity.cpp.o
+Scanning dependencies of target line_eval
+[ 50%] Building CXX object line_approach/CMakeFiles/line_eval.dir/tools/eval.cpp.o
+[ 56%] Linking CXX executable <build>/devel/lib/line_approach/line_identity
+[ 68%] Building CXX object line_approach/CMakeFiles/line_eval.dir/tools/scene.cpp.o
+[ 68%] Linking CXX executable <build>/devel/lib/line_approach/line_lidar_stress
+[ 75%] Building CXX object line_approach/CMakeFiles/line_checks.dir/tools/scene.cpp.o
+[ 75%] Built target line_identity
+[ 81%] Building CXX object line_approach/CMakeFiles/line_eval.dir/tools/config.cpp.o
+[ 81%] Built target line_lidar_stress
+[ 87%] Building CXX object line_approach/CMakeFiles/line_eval.dir/src/bag.cpp.o
+[ 93%] Linking CXX executable <build>/devel/lib/line_approach/line_checks
+[ 93%] Built target line_checks
+[100%] Linking CXX executable <build>/devel/lib/line_approach/line_eval
+[100%] Built target line_eval
+Base path: <build>
+Source space: <build>/src
+Build space: <build>/build
+Devel space: <build>/devel
+Install space: <build>/install
+Creating symlink "<build>/src/CMakeLists.txt" pointing to "/opt/ros/noetic/share/catkin/cmake/toplevel.cmake"
+####
+#### Running command: "cmake <build>/src -DCMAKE_BUILD_TYPE=Release -DCATKIN_DEVEL_PREFIX=<build>/devel -DCMAKE_INSTALL_PREFIX=<build>/install -G Unix Makefiles" in "<build>/build"
+####
+####
+#### Running command: "make -j4" in "<build>/build"
+####
+Test project <build>/build
+    Start 1: line_checks
+1/3 Test #1: line_checks ......................   Passed    0.03 sec
+    Start 2: line_lidar_stress
+2/3 Test #2: line_lidar_stress ................   Passed    1.45 sec
+    Start 3: line_identity
+3/3 Test #3: line_identity ....................   Passed    1.56 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   3.05 sec
+replayed=8 core_p95_ms=1.721830 unlabelled: inspect CSV, no accuracy claim
+Linux process peak RSS (KiB): 25172
+PASS check.csv (8 frames), last state inconsistent
+PASS <previous-build>/baseline.csv (8 frames), last state confirmed
